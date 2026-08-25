@@ -1,0 +1,65 @@
+import { uid } from '@/shared/utils'
+import type { SectionDefinition } from '../types'
+
+export const coursesDefinition: SectionDefinition = {
+  id: 'courses',
+  type: 'standard',
+  label: 'Courses',
+  singularLabel: 'course',
+  icon: 'BookOpen',
+  description: 'Add online or in-person courses and self-paced learning programs.',
+  category: 'Education',
+  supportsMultipleEntries: true,
+  supportsRichText: false,
+  supportsDates: true,
+  supportsReordering: true,
+  supportsVisibility: true,
+  defaultEntry: () => ({
+    id: uid(),
+    name: '',
+    institution: '',
+    date: '',
+    url: '',
+    description: '',
+  }),
+  itemTitle: (it) => String(it.name || 'New course'),
+  itemSubtitle: (it) => String(it.institution || ''),
+  fields: [
+    {
+      name: 'name',
+      label: 'Course Title',
+      type: 'text',
+      placeholder: 'e.g. Machine Learning Specialization',
+      required: true,
+      gridSpan: 2,
+    },
+    {
+      name: 'institution',
+      label: 'Institution / Platform',
+      type: 'text',
+      placeholder: 'e.g. Coursera / Stanford Online / Udemy',
+      gridSpan: 1,
+    },
+    {
+      name: 'date',
+      label: 'Completion Date',
+      type: 'date',
+      gridSpan: 1,
+    },
+    {
+      name: 'url',
+      label: 'Certificate / Course Link',
+      type: 'url',
+      placeholder: 'e.g. https://coursera.org/verify/…',
+      gridSpan: 2,
+    },
+    {
+      name: 'description',
+      label: 'Topics Covered / Summary',
+      type: 'textarea',
+      rows: 2,
+      placeholder: 'Key concepts, technologies, and projects completed…',
+      gridSpan: 2,
+    },
+  ],
+}

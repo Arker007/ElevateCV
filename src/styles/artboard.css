@@ -1,0 +1,1339 @@
+/*
+ * Base resume ("artboard") styles. Every template builds on these. All visual
+ * parameters are CSS variables (--rm-*) set inline on .rm-root by the renderer
+ * from the document metadata, so the same component tree renders identically on
+ * screen and in the printed PDF. Templates override via their own scoped CSS.
+ */
+
+.rm-root {
+  --rm-fs: 10.5px;
+  --rm-lh: 1.4;
+  --rm-ls: 0em;
+  --rm-heading-scale: 1.5;
+  --rm-section-gap: 14px;
+  --rm-item-gap: 8px;
+  --rm-pad: 48px;
+  --rm-text: #1a1a1a;
+  --rm-muted: #5b6472;
+  --rm-primary: #2563eb;
+  --rm-bg: #ffffff;
+  --rm-sidebar-bg: #0f172a;
+  --rm-sidebar-text: #e2e8f0;
+  --rm-font-body: 'Inter', system-ui, sans-serif;
+  --rm-font-heading: var(--rm-font-body);
+  --rm-font-name: var(--rm-font-heading);
+
+  font-family: var(--rm-font-body);
+  font-size: var(--rm-fs);
+  line-height: var(--rm-lh);
+  letter-spacing: var(--rm-ls);
+  color: var(--rm-text);
+  background: var(--rm-bg);
+  box-sizing: border-box;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.rm-root *,
+.rm-root *::before,
+.rm-root *::after {
+  box-sizing: border-box;
+}
+.rm-root p {
+  margin: 0;
+}
+.rm-root a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* page padding lives on the column wrapper(s) so sidebars can bleed to edges */
+.rm-body {
+  display: flex;
+  width: 100%;
+  min-height: 100%;
+  align-items: stretch;
+}
+.rm-col-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: var(--rm-pad);
+}
+.rm-col-aside {
+  flex: 0 0 var(--rm-aside-w, 50%);
+  min-width: 0; /* never let content force the column (and page) wider */
+  overflow-wrap: break-word;
+  padding: var(--rm-pad);
+  background: var(--rm-sidebar-bg);
+  color: var(--rm-sidebar-text);
+}
+.rm-single .rm-col-main {
+  width: 100%;
+}
+
+/* ---- header ---- */
+.rm-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: var(--rm-section-gap);
+}
+.rm-header-main {
+  min-width: 0;
+}
+.rm-name {
+  font-family: var(--rm-font-name);
+  font-size: var(--rm-name-size, calc(var(--rm-fs) * 2.4));
+  font-weight: 700;
+  line-height: 1.05;
+  margin: 0 0 0.2em;
+  color: var(--rm-text);
+  letter-spacing: -0.01em;
+  /* Optical alignment: a large, heavy name carries more left side-bearing than
+     the lighter headline / contacts / section titles beneath it, so flush boxes
+     look slightly inset. A small negative indent makes the name's glyph edge sit
+     visually flush with the text below. */
+  text-indent: -0.04em;
+}
+/* Centered & banner headers aren't left-flush with the body, so no nudge. */
+.rm-header-centered .rm-name,
+.rm-header-banner .rm-name,
+.rm-header-align-center .rm-name {
+  text-indent: 0;
+}
+.rm-header.rm-header-align-center {
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.rm-header.rm-header-align-center .rm-header-main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  width: 100%;
+}
+.rm-header.rm-header-align-center .rm-contacts {
+  justify-content: center;
+}
+
+.rm-name.rm-name-uppercase {
+  text-transform: uppercase !important;
+  letter-spacing: 0.04em;
+}
+
+.rm-headline {
+  font-size: calc(var(--rm-fs) * 1.15);
+  font-weight: 500;
+  color: var(--rm-primary);
+  margin-bottom: 0.55em;
+  line-height: 1.2;
+}
+.rm-headline.rm-headline-italic {
+  font-style: italic;
+}
+.rm-headline-inline {
+  display: inline;
+  font-size: 0.6em;
+  font-weight: 500;
+  color: var(--rm-primary);
+  opacity: 0.9;
+  vertical-align: middle;
+}
+.rm-headline-inline.rm-headline-italic {
+  font-style: italic;
+}
+
+.rm-contacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3em 1.1em;
+  font-size: calc(var(--rm-fs) * 0.95);
+  color: var(--rm-muted);
+}
+.rm-contacts.rm-contacts-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35em;
+}
+.rm-contacts.rm-contacts-inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3em 1.1em;
+}
+.rm-contacts.rm-contacts-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.35em 1.2em;
+}
+
+.rm-contact {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.rm-contact-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.35em;
+  height: 1.35em;
+  flex: none;
+  font-size: 0.85em;
+}
+.rm-contact-icon svg {
+  width: 1em;
+  height: 1em;
+  flex: none;
+}
+
+/* Icon style variants */
+.rm-icon-style-tinted .rm-contact-icon {
+  background: color-mix(in srgb, var(--rm-primary) 12%, transparent);
+  color: var(--rm-primary);
+  border-radius: 0.3em;
+  padding: 0.18em;
+}
+.rm-icon-style-filled-circle .rm-contact-icon {
+  background: color-mix(in srgb, var(--rm-text) 70%, var(--rm-muted));
+  color: #ffffff;
+  border-radius: 9999px;
+  padding: 0.18em;
+}
+.rm-icon-style-filled-circle .rm-contact-icon svg {
+  color: #ffffff !important;
+  stroke: #ffffff !important;
+}
+.rm-icon-style-filled-rounded .rm-contact-icon {
+  background: color-mix(in srgb, var(--rm-text) 70%, var(--rm-muted));
+  color: #ffffff;
+  border-radius: 0.28em;
+  padding: 0.18em;
+}
+.rm-icon-style-filled-rounded .rm-contact-icon svg {
+  color: #ffffff !important;
+  stroke: #ffffff !important;
+}
+.rm-icon-style-filled-square .rm-contact-icon {
+  background: color-mix(in srgb, var(--rm-text) 70%, var(--rm-muted));
+  color: #ffffff;
+  border-radius: 0px;
+  padding: 0.18em;
+}
+.rm-icon-style-filled-square .rm-contact-icon svg {
+  color: #ffffff !important;
+  stroke: #ffffff !important;
+}
+.rm-icon-style-outline-circle .rm-contact-icon {
+  background: transparent;
+  color: var(--rm-muted);
+  border: 1px solid color-mix(in srgb, var(--rm-muted) 60%, transparent);
+  border-radius: 9999px;
+  padding: 0.18em;
+}
+.rm-icon-style-outline-rounded .rm-contact-icon {
+  background: transparent;
+  color: var(--rm-muted);
+  border: 1px solid color-mix(in srgb, var(--rm-muted) 60%, transparent);
+  border-radius: 0.28em;
+  padding: 0.18em;
+}
+.rm-icon-style-outline-square .rm-contact-icon {
+  background: transparent;
+  color: var(--rm-muted);
+  border: 1px solid color-mix(in srgb, var(--rm-muted) 60%, transparent);
+  border-radius: 0px;
+  padding: 0.18em;
+}
+
+.rm-contact svg {
+  width: 1em;
+  height: 1em;
+  flex: none;
+  opacity: 0.85;
+}
+.rm-photo {
+  flex: none;
+  width: var(--rm-photo-size, 7.6em);
+  height: var(--rm-photo-size, 7.6em);
+  object-fit: cover;
+  object-position: center;
+  background: color-mix(in srgb, var(--rm-muted) 18%, #e5e7eb);
+}
+.rm-photo.circle { border-radius: 9999px; }
+.rm-photo.rounded { border-radius: 0.85em; }
+.rm-photo.square { border-radius: 0; }
+.rm-photo.diamond { border-radius: 0; transform: none; }
+
+/* Monogram: initials in a colored badge (photo alternative). */
+.rm-monogram {
+  flex: none;
+  width: calc(var(--rm-photo-size, 7.6em) * 0.62);
+  height: calc(var(--rm-photo-size, 7.6em) * 0.62);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--rm-primary);
+  color: #fff;
+  font-family: var(--rm-font-name);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  /* scale initials to the badge size */
+  font-size: calc(var(--rm-photo-size, 7.6em) * 0.26);
+}
+.rm-monogram.circle { border-radius: 9999px; }
+.rm-monogram.rounded { border-radius: 0.85em; }
+.rm-monogram.square { border-radius: 0; }
+.rm-monogram.diamond { border-radius: 0.6em; transform: rotate(45deg); }
+.rm-monogram.diamond > span { transform: rotate(-45deg); }
+/* a diamond's rotated corners overflow its box (~0.2× each side), so reserve room */
+.rm-monogram.diamond { margin-bottom: 1em; margin-top: 0.6em; }
+/* On a colored sidebar, the monogram inverts (light badge, dark initials) and
+   sits with clear breathing room above the first section. */
+.rm-col-aside .rm-monogram {
+  background: color-mix(in srgb, #fff 92%, transparent);
+  color: var(--rm-sidebar-bg);
+  margin-bottom: 1.1em;
+}
+.rm-col-aside .rm-monogram.diamond {
+  margin-bottom: 1.8em;
+}
+
+/* ---- section ---- */
+.rm-section {
+  margin-bottom: var(--rm-section-gap);
+  position: relative;
+}
+/* Paginated editor (2026-08-17 spec 2): a REAL page gap opens above each
+   page-starting element (data-page-start, set imperatively by
+   ResumePreview's pagination effect) so the page band renders inside
+   created empty space and can never cover content. Additive with the
+   margin-bottom gap scheme above (these elements carry no margin-top of
+   their own). Edit canvas only — print never carries .mode-preview, so
+   export geometry is untouched. */
+.mode-preview [data-page-start] {
+  margin-top: var(--rm-page-gap, 28px);
+}
+.rm-section:last-child {
+  margin-bottom: 0;
+}
+/* Per-section settings gear (edit canvas only) — appears on hover. */
+.rm-section-gear {
+  position: absolute;
+  top: -0.2em;
+  right: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.32em;
+  width: auto;
+  height: 1.9em;
+  padding: 0 0.6em;
+  border-radius: 9999px;
+  background: var(--rm-bg);
+  border: 1px solid color-mix(in srgb, var(--rm-text) 20%, transparent);
+  color: var(--rm-muted);
+  font-size: max(10px, 0.72em);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+  z-index: 6;
+}
+/* narrow sidebar columns: a compact pill floats clear ABOVE the title line —
+   never reserve title space (padding made headings break mid-word, breaking
+   WYSIWYG between the edit canvas and print) */
+.rm-col-aside .rm-section > .rm-section-gear,
+.rm-col-aside .rm-section > .rm-section-controls {
+  font-size: 9px;
+  top: -2.3em;
+}
+
+/* Controls row (edit canvas, body sections only): groups the Style pill with
+   the section's Hide button so they share ONE hover-revealed top-right spot
+   instead of two independently-positioned buttons. HeaderGear renders its own
+   lone .rm-section-gear directly (not wrapped), so it keeps the plain rule
+   above untouched. */
+.rm-section-controls {
+  position: absolute;
+  top: -0.2em;
+  right: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  z-index: 6;
+}
+/* Narrow aside columns: the controls row floats well above its OWN heading
+   (see the -2.3em rule above) to clear the heading text, which puts it right
+   at the boundary of the section-gap above it. On a short section-gap that
+   reach lands ON the PREVIOUS section's last row (its "+ Add x" footer, most
+   often) — the reported crowding. Give aside sections (after the first) a
+   little extra breathing room above; margins collapse with the existing
+   section-gap, so this only ever WIDENS a too-tight gap, never doubles it.
+   Edit canvas only — print never carries .mode-preview, so export spacing
+   (the shared --rm-section-gap) is untouched. */
+.mode-preview .rm-col-aside .rm-section + .rm-section {
+  margin-top: 2.4em;
+}
+.rm-section-controls .rm-section-gear {
+  position: static;
+  top: auto;
+  right: auto;
+}
+.rm-section-hide {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.9em;
+  height: 1.9em;
+  border-radius: 9999px;
+  background: var(--rm-bg);
+  border: 1px solid color-mix(in srgb, var(--rm-text) 20%, transparent);
+  color: var(--rm-muted);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+.rm-section-hide svg {
+  width: 1em;
+  height: 1em;
+}
+.mode-preview .rm-section-hide {
+  opacity: 0.92;
+  color: color-mix(in srgb, var(--rm-text) 72%, var(--rm-muted));
+}
+.mode-preview .rm-section:hover .rm-section-hide,
+.rm-section-hide:hover,
+.rm-section-hide:focus-visible {
+  opacity: 1;
+}
+.rm-section-hide:hover {
+  color: #b91c1c;
+  border-color: #b91c1c;
+}
+/* Reorder arrows / column swap share the hide button's chrome but must not
+   inherit its danger-red hover — they move, they don't destroy. */
+.rm-section-move:hover {
+  color: var(--rm-primary);
+  border-color: var(--rm-primary);
+}
+.rm-section-grip {
+  cursor: grab;
+}
+.rm-section-grip:active {
+  cursor: grabbing;
+}
+.rm-section-hide:disabled {
+  pointer-events: none;
+}
+.mode-preview .rm-section-hide:disabled,
+.mode-preview .rm-section:hover .rm-section-hide:disabled {
+  opacity: 0.3;
+}
+
+/* on-canvas photo/monogram hide control (edit mode only) */
+.rm-visual-wrap {
+  position: relative;
+  display: inline-flex;
+}
+.rm-visual-hide {
+  position: absolute;
+  top: -0.45em;
+  right: -0.45em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5em;
+  height: 1.5em;
+  border-radius: 9999px;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  background: #fff;
+  color: #475569;
+  font-size: 0.95em;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+.rm-visual-wrap:hover .rm-visual-hide {
+  opacity: 1;
+}
+.rm-visual-hide:hover {
+  transform: scale(1.12);
+  color: #b91c1c;
+}
+.mode-print .rm-visual-hide,
+.mode-thumbnail .rm-visual-hide {
+  display: none;
+}
+
+.rm-section-gear svg {
+  width: 1em;
+  height: 1em;
+}
+/* Discoverable: gears are softly visible the whole time you edit, and light up
+   on hover/focus — users can SEE that every section (and the header) has one.
+   The resting label must stay readable (≥4.5:1) so low-vision users find it. */
+.mode-preview .rm-section-gear {
+  opacity: 0.92;
+  color: color-mix(in srgb, var(--rm-text) 72%, var(--rm-muted));
+}
+.mode-preview .rm-section:hover .rm-section-gear,
+.mode-preview .rm-header:hover .rm-section-gear,
+.rm-section-gear:hover,
+.rm-section-gear:focus-visible {
+  opacity: 1;
+}
+.rm-section-gear:hover {
+  color: var(--rm-primary);
+  border-color: var(--rm-primary);
+}
+.rm-section-title {
+  font-family: var(--rm-font-heading);
+  font-size: var(--rm-section-title-size, calc(var(--rm-fs) * 1.05));
+  font-weight: 700;
+  color: var(--rm-primary);
+  margin: 0 0 0.6em;
+  padding-bottom: 0.2em;
+  border-bottom: 1.5px solid currentColor;
+  letter-spacing: 0.04em;
+}
+.rm-uppercase .rm-section-title {
+  text-transform: uppercase !important;
+}
+/* Section-title icon chip (premium look). Inline so centered/serif headings keep working. */
+.rm-section-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.55em;
+  height: 1.55em;
+  border-radius: 0.34em;
+  background: color-mix(in srgb, var(--rm-primary) 14%, transparent);
+  color: var(--rm-primary);
+  margin-right: 0.55em;
+  vertical-align: -0.42em;
+}
+.rm-section-icon svg {
+  width: 0.95em;
+  height: 0.95em;
+  stroke-width: 2.1;
+}
+.rm-col-aside .rm-section-icon {
+  background: color-mix(in srgb, currentColor 16%, transparent);
+  color: inherit;
+}
+/* Hanging icon chips: the chip sits in the left margin gutter so the heading
+   TEXT shares one clean left edge with the body and the header name. Without
+   this the icon pushes the title text inward and it reads as misaligned. */
+.rm-icons .rm-section-title {
+  position: relative;
+}
+.rm-icons .rm-section-icon {
+  position: absolute;
+  right: 100%;
+  top: 0.56em;
+  transform: translateY(-50%);
+  margin: 0 0.42em 0 0;
+  vertical-align: baseline;
+}
+/* Heading styles that own their own left treatment keep the icon inline. */
+.rm-icons.sec-boxed .rm-section-icon,
+.rm-icons.sec-bar .rm-section-icon,
+.rm-icons.sec-side .rm-section-icon {
+  position: static;
+  right: auto;
+  top: auto;
+  transform: none;
+  margin: 0 0.5em 0 0;
+  vertical-align: -0.42em;
+}
+/* Narrow sidebars: keep the chip inline and indent the body to match the
+   heading text, so the chip never crowds the sidebar's left edge. */
+.rm-icons .rm-col-aside .rm-section-icon {
+  position: static;
+  right: auto;
+  top: auto;
+  transform: none;
+  margin: 0 0.45em 0 0;
+  vertical-align: -0.4em;
+}
+.rm-icons .rm-col-aside .rm-section-body {
+  padding-left: 2.1em;
+}
+/* Section gallery previews have no page margin, so keep the chip inline. */
+.rm-section-preview .rm-section-icon {
+  position: static;
+  right: auto;
+  top: auto;
+  transform: none;
+  margin: 0 0.45em 0 0;
+  vertical-align: -0.4em;
+}
+.rm-section-preview .rm-section-body {
+  padding-left: 0;
+}
+.rm-section-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rm-item-gap);
+}
+
+/* ---- generic item ---- */
+.rm-item {
+  break-inside: avoid;
+  position: relative;
+}
+.rm-item-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.rm-item-title {
+  font-weight: 700;
+  font-size: calc(var(--rm-fs) * 1.05);
+  color: var(--rm-text);
+}
+.rm-item-org {
+  font-weight: 600;
+  color: var(--rm-text);
+}
+.rm-item-sub {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.16em 0.85em;
+  color: var(--rm-muted);
+  font-size: calc(var(--rm-fs) * 0.95);
+  margin-bottom: 0.22em;
+}
+.rm-item-date {
+  font-size: calc(var(--rm-fs) * 0.92);
+  color: var(--rm-muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  /* short titles must not leave the date floating mid-row */
+  margin-left: auto;
+  padding-left: 1em;
+}
+/* Education score (GPA/CGPA): placement is the USER'S choice per section —
+   inline by default; 'right' / 'pill' variants live in templates.css. */
+.rm-item-sub .rm-item-score {
+  white-space: nowrap;
+}
+.rm-item-summary {
+  margin-bottom: 0.22em;
+}
+/* Project / item link line — a visible, clickable URL (shows in print & PDF). */
+.rm-item-link {
+  font-size: calc(var(--rm-fs) * 0.92);
+  color: var(--rm-primary);
+  margin-bottom: 0.22em;
+  word-break: break-word;
+}
+.rm-item-link a {
+  color: inherit;
+  text-decoration: none;
+}
+.rm-item-link a:hover {
+  text-decoration: underline;
+}
+
+/* rich text */
+.rm-rich p,
+.rm-rich div { margin: 0 0 0.25em; }
+.rm-rich p:last-child,
+.rm-rich div:last-child { margin-bottom: 0; }
+.rm-rich strong { font-weight: 700; }
+.rm-rich em { font-style: italic; }
+.rm-rich ul { margin: 0.16em 0; padding-left: 1.1em; }
+.rm-rich a { color: var(--rm-primary); text-decoration: underline; text-underline-offset: 2px; }
+
+/* bullets */
+.rm-bullets {
+  margin: 0.18em 0 0;
+  padding-left: 1.05em;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2em;
+}
+.rm-bullets li {
+  position: relative;
+  /* Re-opt out of Tailwind Preflight's `list-style:none`. Driven by a CSS var so
+     the bullet style is a per-resume design choice (disc/dash/arrow/check/…). */
+  list-style-type: var(--rm-bullet-type, disc);
+  list-style-position: outside;
+}
+.rm-bullets li::marker {
+  color: var(--rm-bullet-color, var(--rm-primary));
+}
+
+/* skills */
+.rm-skill-group { margin-bottom: 0.45em; position: relative; }
+.rm-skill-group:last-child { margin-bottom: 0; }
+.rm-skill-group-name { font-weight: 700; color: var(--rm-text); }
+.rm-skill-inline { color: var(--rm-muted); }
+.rm-chips { display: flex; flex-wrap: wrap; gap: 0.38em; margin-top: 0.22em; }
+.rm-chip {
+  background: color-mix(in srgb, var(--rm-primary) 12%, transparent);
+  color: var(--rm-primary);
+  border-radius: 0.3em;
+  padding: 0.14em 0.55em;
+  font-size: calc(var(--rm-fs) * 0.9);
+  font-weight: 500;
+}
+
+/* level meters (skills/languages). .rm-level-fill is a <span> — a
+   non-replaced INLINE box — sitting inside .rm-level-track, which is not a
+   flex container. Per CSS, a plain inline box silently ignores both its own
+   `height` and React's inline `style="width: X%"`: it collapses to a real,
+   measured 0x0 and never paints, so filled vs empty always looked identical
+   (a genuine bug in shipped output — screen, print, AND the native PDF
+   exporter, which walks this same DOM/CSS via getBoundingClientRect, so it
+   inherited the 0x0 box too). Fixed the standard way: take the fill out of
+   normal flow and stretch it inside the now-`position: relative` track —
+   the inline `width: X%` then sizes a real box that both the browser and the
+   PDF walker paint correctly. (A `display: inline-block` fill also gets
+   correct CSSOM dimensions, but pixel-sampling showed it still fails to
+   PAINT over the track in this rendering path — position:absolute paints
+   correctly, verified the same way.) */
+/* Meter row layout (Languages, and Skills groups with a rating). Two earlier
+   approaches were tried and both rejected on real content:
+     1. flex-shrink:0 + white-space:nowrap on the label — never wraps, so a
+        long label (a real sample: "Front-of-front-end") or a typed sentence
+        just overflowed the row and bled into the next column.
+     2. keeping nowrap but letting the METER wrap below the label instead —
+        rejected as looking bad; a meter should read as part of its label's
+        line, not a separate row.
+   Final design: the LABEL wraps (whole words only), the METER never does.
+   align-items:flex-start (not center) because the label can now be several
+   lines tall — centering against the whole block would float the meter well
+   below where the eye expects it, beside the first line of text. */
+.rm-level { display: flex; align-items: flex-start; gap: 8px; }
+/* Meter-row labels (.rm-mini-title in Languages, .rm-skill-group-name in
+   Skills). flex-grow stays 0 — NOT flex:1 1 auto (tried first; flex-grow:1
+   stretches the label across the ENTIRE row in a wide main-column context
+   with room to spare, e.g. "Frontend"/"Backend" on the obsidian sample,
+   flinging the meter off to the far right, disconnected from its label).
+   flex-basis:auto (the initial value, left unset) already gives a text item
+   shrink-to-fit sizing: at full width in a roomy row it's simply the label's
+   own natural width (meter sits right beside it, gap:8px, as intended); in a
+   narrow sidebar the SAME shrink-to-fit computation picks a narrower width
+   and the text wraps onto more lines — no flex-grow needed for that part.
+   min-width:0 (the inline minWidth:40%/45% alignment floor sections.tsx used
+   to set is removed — it fought min-width:0, which needs to win for this to
+   work) removes the floor that used to force a squeeze-to-corruption; the
+   label can now shrink/wrap all the way down instead. overflow-wrap/word-
+   break:normal keep mid-word breaks banned — that is what corrupted
+   "Portuguese" into "Portugue"/"se" for PDF text extraction when
+   .rm-col-aside's overflow-wrap:break-word (set for other long content — job
+   titles, links) inherited down into a label squeezed narrower than one
+   unbreakable word. Whole-word wraps stay extraction-safe: a line break in
+   the walked DOM just folds to a space in the extracted text. The one case
+   that still overflows is a SINGLE word wider than the whole sidebar (no
+   valid break point to wrap at) — accepted, not fixed with an ellipsis, since
+   an ellipsis would show different text than what the PDF extracts. */
+.rm-level .rm-mini-title,
+.rm-level .rm-skill-group-name {
+  min-width: 0;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+/* The meter (dots/stars/bar) never wraps or shrinks — it already has its own
+   cap/floor — and sits flush against the label's FIRST line only, via a
+   margin-top nudge from the row's flex-start baseline (tuned by eye per
+   meter: each renders at a different natural height against the same
+   1.4-line-height text row). */
+.rm-dots { display: inline-flex; gap: 3px; flex-shrink: 0; margin-top: calc((1em * var(--rm-lh, 1.4) - 7px) / 2); }
+.rm-dot { width: 7px; height: 7px; border-radius: 9999px; background: color-mix(in srgb, currentColor 22%, transparent); }
+.rm-dot.on { background: var(--rm-primary); }
+.rm-stars {
+  display: inline-flex;
+  gap: 1px;
+  line-height: 1;
+  font-size: 1.05em;
+  flex-shrink: 0;
+  margin-top: calc((1em * var(--rm-lh, 1.4) / 1.05 - 1em) / 2);
+}
+.rm-star { color: color-mix(in srgb, currentColor 24%, transparent); }
+.rm-star.on { color: var(--rm-primary); }
+/* Capped, not flex:1 — a bar meter is a compact scale marker beside the label,
+   same footprint class as the dot/star meters above, not a divider that
+   stretches to fill whatever room the row has (was rendering full-row-wide).
+   flex:0 0 9em (no shrink) — the label absorbs the row's slack now, so the
+   bar just holds its capped width. */
+.rm-level-track {
+  flex: 0 0 9em;
+  height: 4px;
+  border-radius: 9999px;
+  background: color-mix(in srgb, currentColor 18%, transparent);
+  overflow: hidden;
+  position: relative;
+  margin-top: calc((1em * var(--rm-lh, 1.4) - 4px) / 2);
+}
+.rm-level-fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--rm-primary); border-radius: inherit; }
+/* keep meters legible on dark sidebars */
+.rm-col-aside .rm-dot.on,
+.rm-col-aside .rm-level-fill { background: currentColor; }
+.rm-col-aside .rm-star.on { color: currentColor; }
+
+/* two-line entries used by aside lists */
+.rm-mini { margin-bottom: var(--rm-item-gap); position: relative; }
+.rm-mini:last-child { margin-bottom: 0; }
+.rm-mini-title { font-weight: 600; }
+.rm-mini-sub { color: var(--rm-muted); font-size: calc(var(--rm-fs) * 0.92); }
+
+/* aside variant: lighten rules/headers against dark sidebar */
+.rm-col-aside .rm-section-title { color: inherit; border-color: color-mix(in srgb, currentColor 35%, transparent); }
+.rm-col-aside .rm-item-title,
+.rm-col-aside .rm-item-org,
+.rm-col-aside .rm-skill-group-name,
+.rm-col-aside .rm-mini-title { color: inherit; }
+.rm-col-aside .rm-item-sub,
+.rm-col-aside .rm-item-date,
+.rm-col-aside .rm-mini-sub,
+.rm-col-aside .rm-skill-inline { color: color-mix(in srgb, currentColor 75%, transparent); }
+.rm-col-aside .rm-chip {
+  background: color-mix(in srgb, currentColor 22%, transparent);
+  border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+  color: inherit;
+}
+.rm-col-aside .rm-bullets li::marker { color: currentColor; }
+
+/* ============================================ header variants */
+.rm-header-centered {
+  text-align: center;
+  flex-direction: column;
+}
+.rm-header-centered .rm-header-main {
+  width: 100%;
+}
+.rm-header-centered .rm-contacts {
+  justify-content: center;
+}
+.rm-header-centered .rm-photo {
+  margin: 0 auto 10px;
+}
+.rm-header-centered .rm-monogram {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.rm-header-banner {
+  background: var(--rm-primary);
+  color: #fff;
+  margin: calc(var(--rm-pad) * -1) calc(var(--rm-pad) * -1) var(--rm-section-gap);
+  padding: var(--rm-pad);
+  align-items: center;
+}
+.rm-root .rm-header-banner .rm-name {
+  color: #fff;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.18); /* keeps the name crisp on mid-tone banners */
+}
+.rm-root .rm-header-banner .rm-headline {
+  color: rgba(255, 255, 255, 0.94);
+}
+.rm-root .rm-header-banner .rm-contacts {
+  color: rgba(255, 255, 255, 0.88);
+}
+.rm-header-banner .rm-contact a {
+  color: inherit;
+}
+
+.rm-header-split {
+  align-items: flex-end;
+  border-bottom: 2px solid var(--rm-primary);
+  padding-bottom: 8px;
+}
+.rm-header-lead {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  min-width: 0;
+}
+.rm-header-compact {
+  align-items: center;
+  gap: 1em;
+}
+/* photo sits a little smaller in compact/split single-line headers */
+.rm-header-compact .rm-photo,
+.rm-header-split .rm-photo {
+  width: calc(var(--rm-photo-size, 7.6em) * 0.62);
+  height: calc(var(--rm-photo-size, 7.6em) * 0.62);
+}
+.rm-header-split .rm-header-aside {
+  text-align: right;
+}
+.rm-header-split .rm-contacts {
+  justify-content: flex-end;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.rm-header-compact .rm-name {
+  font-size: calc(var(--rm-name-size) * 0.62);
+}
+.rm-headline-inline {
+  font-weight: 400;
+  color: var(--rm-muted);
+  font-size: 0.6em;
+}
+
+/* ============================================ section heading styles */
+.sec-rule-after .rm-section-title {
+  border-bottom: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.sec-rule-after .rm-section-title::after {
+  content: '';
+  flex: 1;
+  height: 1.5px;
+  background: currentColor;
+  opacity: 0.35;
+}
+.sec-bar .rm-section-title {
+  border-bottom: none;
+  padding: 1px 0 1px 10px;
+  border-left: 3px solid var(--rm-primary);
+}
+.sec-plain .rm-section-title {
+  border-bottom: none;
+}
+.sec-boxed .rm-section-title {
+  border-bottom: none;
+  background: var(--rm-primary);
+  color: #fff;
+  padding: 3px 9px;
+  border-radius: 4px;
+  display: inline-block;
+}
+.rm-col-aside.sec-boxed .rm-section-title,
+.sec-boxed .rm-col-aside .rm-section-title {
+  color: #fff;
+}
+
+/* heading in a left gutter — modern editorial single-column look */
+.sec-side .rm-col-main .rm-section {
+  display: grid;
+  grid-template-columns: 23% 1fr;
+  gap: 20px;
+}
+.sec-side .rm-col-main .rm-section-title {
+  border-bottom: none;
+  text-align: right;
+  padding-top: 0.1em; /* baseline-align the label with the body's first line */
+  line-height: 1.2;
+  letter-spacing: 0.06em;
+  word-break: break-word; /* long labels (CERTIFICATIONS) wrap cleanly, never clip */
+}
+/* Gutter labels read cleaner as pure text — the icon chip crowds a right-aligned
+   label in a narrow column, so hide it in the main gutter (aside keeps its own). */
+.sec-side .rm-col-main .rm-section-icon {
+  display: none;
+}
+@media (max-width: 0px) {
+  /* placeholder to keep grid override print-safe */
+}
+
+/* Inline bullet add/remove (editable preview only) */
+.mode-preview .rm-bullet-row {
+  position: relative;
+}
+.mode-preview .rm-bullet-del {
+  position: absolute;
+  right: -1.35em;
+  top: 0.1em;
+  width: 1.1em;
+  height: 1.1em;
+  line-height: 1;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  background: #ef4444;
+  font-size: 0.95em;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+.mode-preview .rm-bullet-row:hover .rm-bullet-del {
+  opacity: 1;
+}
+.mode-preview .rm-bullet-addrow {
+  list-style: none;
+  margin: 0 0 0 -1.05em; /* let the flex gap own spacing — no doubled gap above "+ bullet" */
+}
+.mode-preview .rm-add-btn {
+  font-size: 0.82em;
+  font-weight: 600;
+  color: var(--rm-primary);
+  background: color-mix(in srgb, var(--rm-primary) 10%, transparent);
+  border-radius: 0.3em;
+  padding: 0.1em 0.55em;
+  cursor: pointer;
+  opacity: 0.7;
+  transition: opacity 0.12s ease;
+}
+.mode-preview .rm-add-btn:hover {
+  opacity: 1;
+}
+
+/* Editable skill chips on the canvas (editable preview only). */
+.mode-preview .rm-chips-edit {
+  align-items: center;
+}
+.mode-preview .rm-chip-edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+}
+.mode-preview .rm-chip-edit .rm-editable {
+  outline: none;
+  min-width: 0.6em;
+}
+/* The x is its own small ghost-icon circle (same recipe as the item trash
+   button) so it reads as an integrated control, not a bare glyph floating
+   after the word — with a real hover target instead of just opacity. */
+.mode-preview .rm-chip-del {
+  cursor: pointer;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-size: 1em;
+  line-height: 1;
+  width: 1.2em;
+  height: 1.2em;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  padding: 0;
+  opacity: 0.55;
+  transition: opacity 0.12s ease, color 0.12s ease, background 0.12s ease;
+}
+.mode-preview .rm-chip-edit:hover .rm-chip-del,
+.rm-chip-del:focus-visible {
+  opacity: 1;
+}
+.rm-chip-del:hover,
+.rm-chip-del:focus-visible {
+  color: #b91c1c;
+  background: color-mix(in srgb, #ef4444 20%, transparent);
+}
+/* Match the chip's own padding rhythm so "+ skill" sits at the same height as
+   the chips beside it, instead of a slightly mismatched pill in the wrap. */
+.mode-preview .rm-chips-edit .rm-add-btn {
+  padding: 0.14em 0.6em;
+}
+
+/* Inline "Add <entry>" row under each section (editable preview only). */
+.mode-preview .rm-add-entry-row {
+  margin-top: 0.4em;
+}
+/* Inline "Add section" at the foot of the canvas (editable preview only). */
+.mode-preview .rm-add-section {
+  display: block;
+  width: 100%;
+  margin-top: var(--rm-section-gap, 1em);
+  padding: 0.55em;
+  font-size: 0.82em;
+  font-weight: 600;
+  color: var(--rm-primary);
+  border: 1px dashed color-mix(in srgb, var(--rm-primary) 45%, transparent);
+  border-radius: 0.4em;
+  background: color-mix(in srgb, var(--rm-primary) 6%, transparent);
+  cursor: pointer;
+  opacity: 0.75;
+  transition: opacity 0.12s ease, background 0.12s ease;
+}
+.mode-preview .rm-add-section:hover {
+  opacity: 1;
+  background: color-mix(in srgb, var(--rm-primary) 12%, transparent);
+}
+
+/* On-canvas item delete (editable preview only): a small ghost trash button
+   that hangs just past the item's right edge — in the page's margin gutter,
+   the same trick the "+ Logo" chip uses on the LEFT (.rm-logo-btn-empty) —
+   so it never reserves layout space inside the item itself. Same ghost-icon
+   recipe as .rm-section-hide/.rm-visual-hide: a circular pill in the page's
+   OWN background color (not a flat dark overlay — that read as a plain dark
+   square on colored sidebars), transparent border until hover/focus. Sized to
+   still clear the 1.6em gap the "Grid" entry layout puts between its columns. */
+.mode-preview .rm-item-del {
+  position: absolute;
+  left: 100%;
+  top: 0;
+  margin-left: 0.3em;
+  width: 1.5em;
+  height: 1.5em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  border: 1px solid color-mix(in srgb, var(--rm-text) 20%, transparent);
+  color: var(--rm-muted);
+  background: var(--rm-bg);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.12s ease, color 0.12s ease, background 0.12s ease, border-color 0.12s ease;
+  z-index: 5;
+}
+.mode-preview .rm-item-del svg {
+  width: 0.9em;
+  height: 0.9em;
+}
+.mode-preview .rm-item:hover .rm-item-del,
+.mode-preview .rm-mini:hover .rm-item-del,
+.mode-preview .rm-skill-group:hover .rm-item-del,
+.rm-item-del:focus-visible {
+  opacity: 1;
+}
+.rm-item-del:hover,
+.rm-item-del:focus-visible {
+  color: #b91c1c;
+  border-color: #b91c1c;
+  background: color-mix(in srgb, #ef4444 12%, var(--rm-bg));
+}
+
+/* Discoverability hint under an empty section (editable preview only): the
+   ghost placeholder fields look like a real entry, so spell out that nothing
+   here reaches the export until it's filled in. One quiet line, no icon. */
+.mode-preview .rm-empty-hint {
+  margin: 0.15em 0 0;
+  font-size: 0.78em;
+  font-style: italic;
+  color: var(--rm-muted);
+  opacity: 0.8;
+}
+
+/* Inline date picker trigger (editable canvas) */
+.rm-date-edit {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  padding: 0 0.15em;
+  margin: 0 -0.15em;
+  border-radius: 0.25em;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.mode-preview .rm-date-edit:hover {
+  background: color-mix(in srgb, var(--rm-primary) 8%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--rm-primary) 36%, transparent);
+}
+
+/* ATS keyword highlight (preview only) */
+.rm-kw-missing {
+  background: #fff3bf;
+  box-shadow: 0 0 0 1px #ffe066;
+  border-radius: 2px;
+}
+
+/* Inline (WYSIWYG) editing affordances — editable preview only */
+.mode-preview .rm-editable {
+  cursor: text;
+  border-radius: 2px;
+  min-width: 8px;
+  transition: box-shadow 0.12s ease, background 0.12s ease;
+}
+.mode-preview .rm-editable:hover {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--rm-primary) 38%, transparent);
+}
+.mode-preview .rm-editable:focus {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--rm-primary);
+  background: color-mix(in srgb, var(--rm-primary) 7%, transparent);
+}
+.mode-preview .rm-editable:empty::before {
+  content: attr(data-placeholder);
+  opacity: 0.4;
+  pointer-events: none;
+}
+.mode-preview .rm-editable.rm-rich:empty::before {
+  display: inline;
+}
+
+/* Reveal editable regions on the canvas (edit mode only) — hovering an entry or
+ * section rings it, so it's obvious what can be clicked & edited, the way
+ * dedicated resume builders do. Box-shadow + radius only → no layout shift, so
+ * pagination and the printed/exported output are unaffected. */
+.mode-preview .rm-item {
+  border-radius: 4px;
+  transition: box-shadow 0.12s ease, background 0.12s ease;
+}
+.mode-preview .rm-item:hover {
+  background: color-mix(in srgb, var(--rm-primary) 7%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--rm-primary) 55%, transparent);
+}
+/* A lighter ring for the whole section, shown until you hover a specific entry
+ * inside it (then the entry ring above takes over). */
+.mode-preview .rm-section {
+  border-radius: 6px;
+  transition: box-shadow 0.12s ease, background 0.12s ease;
+}
+.mode-preview .rm-section:hover {
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--rm-primary) 22%, transparent);
+}
+.mode-preview .rm-section:hover:has(.rm-item:hover) {
+  box-shadow: none;
+}
+
+/* header gear (edit canvas only) — same affordance as section gears.
+   It floats ABOVE the header in the page's top margin so it can never sit on
+   top of the contacts (which own the header's top-right in most layouts). */
+.rm-header {
+  position: relative;
+}
+.rm-header > .rm-section-gear {
+  top: auto;
+  bottom: 100%;
+  margin-bottom: 0.45em;
+}
+.mode-preview .rm-header:hover .rm-section-gear {
+  opacity: 1;
+}
+
+/* Entry monogram badge — the ATS-safe "company logo" stand-in (pure text). */
+.rm-item-logo {
+  flex: none;
+  width: var(--rm-badge-size, 1.65em);
+  height: var(--rm-badge-size, 1.65em);
+  object-fit: contain;
+  border-radius: var(--rm-badge-radius, 0.25em);
+  /* logos read on any page/sidebar color */
+  background: #fff;
+  padding: 0.08em;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08);
+  /* NO margin: .rm-item-head's flex gap is the single source of spacing —
+     an extra margin here doubled the logo→title distance. */
+}
+
+/* On-canvas logo control (edit mode): the mark itself is the button. */
+.rm-logo-btn {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+}
+.rm-logo-btn:hover .rm-item-logo,
+.rm-logo-btn:hover .rm-item-badge,
+.rm-logo-btn:focus-visible .rm-item-logo,
+.rm-logo-btn:focus-visible .rm-item-badge {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--rm-primary) 55%, transparent);
+}
+/* No logo & no badge yet: a quiet "+" chip that only shows while the entry is
+   hovered (or the chip is focused) — discoverable without cluttering the page.
+   It floats in the margin BESIDE the title (absolute, right:100%) so the hidden
+   chip never reserves layout space: edit canvas and print stay identical. */
+.rm-item-head {
+  position: relative;
+}
+.rm-logo-btn-empty {
+  position: absolute;
+  right: 100%;
+  top: 0;
+  margin-right: 0.3em;
+}
+.rm-logo-add {
+  opacity: 0;
+  white-space: nowrap;
+  font-size: max(9px, 0.6em);
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  line-height: 1;
+  padding: 0.35em 0.6em;
+  border-radius: 9999px;
+  color: var(--rm-primary);
+  border: 1px dashed color-mix(in srgb, var(--rm-primary) 60%, transparent);
+  /* solid-ish backing so the label reads over sidebars and the gray canvas */
+  background: color-mix(in srgb, var(--rm-primary) 8%, #fff);
+  transition: opacity 0.15s ease;
+}
+.rm-item:hover .rm-logo-add,
+.rm-logo-btn:focus-visible .rm-logo-add {
+  opacity: 1;
+}
+
+.rm-item-badge {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--rm-badge-size, 1.65em);
+  height: var(--rm-badge-size, 1.65em);
+  border-radius: var(--rm-badge-radius, 0.4em);
+  background: color-mix(in srgb, var(--rm-primary) 13%, transparent);
+  color: var(--rm-primary);
+  font-weight: 700;
+  font-size: calc(var(--rm-fs) * 0.95);
+  /* NO margin: .rm-item-head's flex gap is the single source of spacing. */
+  align-self: flex-start;
+}
+.rm-col-aside .rm-item-badge {
+  background: color-mix(in srgb, currentColor 16%, transparent);
+  color: inherit;
+}
+/* with a badge, title + date stay on the badge's first line */
+.rm-item-head {
+  align-items: flex-start;
+}
+
+/* Entry-mark gutter (the reference look): the logo/badge hangs in a TIGHT
+   left gutter and the WHOLE entry — title, org, meta, bullets — shares one
+   aligned left edge. Without this, only the title was pushed right, which
+   read as a big ragged gap. --rm-mark-left lets padded layouts (timeline,
+   cards) shift the gutter inward instead of fighting over padding. */
+.rm-item.rm-has-mark {
+  padding-left: calc(var(--rm-mark-left, 0em) + var(--rm-badge-size, 1.65em) + 0.5em);
+}
+/* The mark anchors to the HEAD (its positioned ancestor) and hangs one full
+   gutter-width to its left — which is exactly the gutter start no matter how
+   much extra padding the layout (timeline, cards) added before it. */
+.rm-item.rm-has-mark > .rm-item-head .rm-item-logo,
+.rm-item.rm-has-mark > .rm-item-head .rm-item-badge,
+.rm-item.rm-has-mark > .rm-item-head .rm-logo-btn {
+  position: absolute;
+  left: calc(-1 * (var(--rm-badge-size, 1.65em) + 0.5em));
+  top: 0.05em;
+}
+/* inside the edit-mode logo button, the mark itself stays in normal flow */
+.rm-item.rm-has-mark > .rm-item-head .rm-logo-btn .rm-item-logo,
+.rm-item.rm-has-mark > .rm-item-head .rm-logo-btn .rm-item-badge {
+  position: static;
+}
+
+/* Focus (zen) mode — dim everything except the section under the cursor.
+   Edit canvas only; print/preview renders never carry the class. */
+.focus-mode .rm-section {
+  transition: opacity 0.25s ease, filter 0.25s ease;
+}
+.focus-mode .rm-root:not(:has(.rm-section:hover)) .rm-section {
+  opacity: 1; /* nothing hovered: show all */
+}
+.focus-mode .rm-root:has(.rm-section:hover) .rm-section:not(:hover):not(:focus-within) {
+  opacity: 0.3;
+  filter: saturate(0.65);
+}
+.focus-mode .rm-header {
+  transition: opacity 0.25s ease;
+}
+.focus-mode .rm-root:has(.rm-section:hover) .rm-header {
+  opacity: 0.45;
+}

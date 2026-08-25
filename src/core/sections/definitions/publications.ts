@@ -1,0 +1,65 @@
+import { uid } from '@/shared/utils'
+import type { SectionDefinition } from '../types'
+
+export const publicationsDefinition: SectionDefinition = {
+  id: 'publications',
+  type: 'standard',
+  label: 'Publications',
+  singularLabel: 'publication',
+  icon: 'BookOpen',
+  description: 'Add published articles, journal papers, conference proceedings, or books.',
+  category: 'Academic',
+  supportsMultipleEntries: true,
+  supportsRichText: true,
+  supportsDates: true,
+  supportsReordering: true,
+  supportsVisibility: true,
+  defaultEntry: () => ({
+    id: uid(),
+    name: '',
+    publisher: '',
+    releaseDate: '',
+    url: '',
+    summary: '',
+  }),
+  itemTitle: (it) => String(it.name || 'New publication'),
+  itemSubtitle: (it) => String(it.publisher || ''),
+  fields: [
+    {
+      name: 'name',
+      label: 'Title',
+      type: 'text',
+      placeholder: 'e.g. Scalable Vector Indexes in Distributed Systems',
+      required: true,
+      gridSpan: 2,
+    },
+    {
+      name: 'publisher',
+      label: 'Publisher / Journal',
+      type: 'text',
+      placeholder: 'e.g. IEEE Transactions / Medium / Springer',
+      gridSpan: 1,
+    },
+    {
+      name: 'releaseDate',
+      label: 'Publication Date',
+      type: 'date',
+      gridSpan: 1,
+    },
+    {
+      name: 'url',
+      label: 'Publication URL / DOI',
+      type: 'url',
+      placeholder: 'e.g. https://doi.org/10.1000/182',
+      gridSpan: 2,
+    },
+    {
+      name: 'summary',
+      label: 'Abstract / Summary',
+      type: 'richtext',
+      minHeight: 50,
+      placeholder: 'Brief summary of key findings and contributions…',
+      gridSpan: 2,
+    },
+  ],
+}

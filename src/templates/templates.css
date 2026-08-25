@@ -1,0 +1,1366 @@
+/*
+ * Per-template scoped styling. Each block targets `.tpl-<id>` and refines the
+ * shared artboard markup into a distinct, premium look. Templates only read
+ * --rm-* variables and existing .rm-* classes, so they stay print- & ATS-safe.
+ */
+
+/* ===================================================== Modern */
+.tpl-modern .rm-section-title {
+  letter-spacing: 0.07em;
+  border-bottom-width: 2px;
+}
+.tpl-modern .rm-headline {
+  font-weight: 600;
+}
+
+/* ===================================================== Classic */
+.tpl-classic .rm-name {
+  letter-spacing: 0.02em;
+}
+.tpl-classic .rm-section-title {
+  text-transform: none;
+  font-variant: small-caps;
+  letter-spacing: 0.1em;
+  text-align: center;
+  border-bottom: none;
+  border-top: 1px solid currentColor;
+  border-bottom: 1px solid currentColor;
+  padding: 3px 0;
+}
+.tpl-classic .rm-section-title::after {
+  display: none;
+}
+.tpl-classic .rm-headline {
+  color: var(--rm-text);
+  font-style: italic;
+  font-weight: 400;
+}
+.tpl-classic .rm-contact + .rm-contact::before {
+  content: '•';
+  margin-right: 12px;
+  opacity: 0.5;
+}
+
+/* ===================================================== Aurum (signature) */
+/* USP: an editorial ink layout with a single hairline GOLD accent. The gold is
+   only ever a thin decorative rule/marker — every word stays dark, selectable
+   ink, so it reads premium yet parses clean through ATS. */
+.tpl-aurum {
+  --aurum-gold: #c0902f;
+}
+.tpl-aurum .rm-name {
+  font-weight: 600;
+  letter-spacing: 0.004em;
+}
+.tpl-aurum .rm-headline {
+  color: var(--rm-muted);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  font-size: calc(var(--rm-fs) * 0.82);
+  margin-top: 0.25em;
+}
+/* Gold hairline closing the header block. */
+.tpl-aurum .rm-header {
+  border-bottom: 2px solid var(--aurum-gold);
+  padding-bottom: 0.55em;
+}
+.tpl-aurum .rm-contact a,
+.tpl-aurum .rm-contact span {
+  color: var(--rm-text);
+}
+/* Section label: tracked caps over a short gold underline marker. */
+.tpl-aurum .rm-section-title {
+  border-bottom: none;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  font-size: calc(var(--rm-fs) * 0.92);
+  position: relative;
+  padding-bottom: 0.42em;
+  margin-bottom: 0.6em;
+}
+.tpl-aurum .rm-section-title::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 1.9em;
+  height: 2px;
+  background: var(--aurum-gold);
+}
+.tpl-aurum .rm-item-title {
+  font-weight: 700;
+}
+.tpl-aurum .rm-item-org {
+  font-weight: 600;
+}
+/* Skills/keyword chips take a warm gold tint instead of the ink primary. */
+.tpl-aurum .rm-chip {
+  background: color-mix(in srgb, var(--aurum-gold) 15%, transparent);
+  color: #7a5e22;
+}
+
+/* ===================================================== Vector (Jake's-Resume lineage) */
+.tpl-vector .rm-name {
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+.tpl-vector .rm-headline {
+  color: var(--rm-text);
+  font-weight: 400;
+  font-style: italic;
+}
+.tpl-vector .rm-contact + .rm-contact::before {
+  content: '|';
+  margin-right: 0.5em;
+  color: var(--rm-muted);
+}
+/* Small-caps section label over a full-width rule — the signature Jake's look. */
+.tpl-vector .rm-section-title {
+  font-variant: small-caps;
+  text-transform: none;
+  letter-spacing: 0.03em;
+  font-weight: 700;
+  border-bottom: 1px solid currentColor;
+  padding-bottom: 0.12em;
+  margin-bottom: 0.42em;
+}
+/* Entry: bold title, italic org + right-aligned italic location. */
+.tpl-vector .rm-item-title {
+  font-weight: 700;
+}
+.tpl-vector .rm-item-org {
+  font-style: italic;
+}
+.tpl-vector .rm-item-sub {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5em;
+}
+.tpl-vector .rm-item-loc {
+  margin-left: auto;
+  font-style: italic;
+  white-space: nowrap;
+}
+
+/* ===================================================== Aurum Editorial (signature, serif) */
+.tpl-aurum-editorial {
+  --aurum-gold: #b07d1a;
+}
+.tpl-aurum-editorial .rm-name {
+  font-variant: small-caps;
+  letter-spacing: 0.06em;
+  font-weight: 600;
+  color: var(--aurum-gold);
+}
+.tpl-aurum-editorial .rm-headline {
+  font-family: var(--rm-font-body);
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  font-size: calc(var(--rm-fs) * 0.8);
+  color: var(--rm-muted);
+  margin-top: 0.3em;
+}
+.tpl-aurum-editorial .rm-section-title {
+  font-variant: small-caps;
+  text-transform: none;
+  letter-spacing: 0.05em;
+  font-weight: 600;
+  border-bottom: 1px solid var(--aurum-gold);
+  padding-bottom: 0.16em;
+  margin-bottom: 0.5em;
+}
+.tpl-aurum-editorial .rm-item-title {
+  font-weight: 700;
+}
+
+/* ===================================================== Swiss Aurum (signature, modernist) */
+.tpl-swiss-aurum {
+  --aurum-gold: #c0902f;
+}
+.tpl-swiss-aurum .rm-name {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.tpl-swiss-aurum .rm-headline {
+  color: var(--rm-muted);
+  font-weight: 500;
+}
+.tpl-swiss-aurum .rm-section-title {
+  border-bottom: none;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  font-size: calc(var(--rm-fs) * 0.82);
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+}
+/* Modernist gold tick before each section label. */
+.tpl-swiss-aurum .rm-section-title::before {
+  content: '';
+  width: 0.62em;
+  height: 0.62em;
+  flex: none;
+  background: var(--aurum-gold);
+}
+.tpl-swiss-aurum .rm-item-title {
+  font-weight: 700;
+}
+.tpl-swiss-aurum .rm-chip {
+  background: color-mix(in srgb, var(--aurum-gold) 13%, transparent);
+  color: #7a5e22;
+  border-radius: 0;
+}
+
+/* ===================================================== Harvard (classic recruiter format) */
+.tpl-harvard .rm-name {
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.tpl-harvard .rm-headline {
+  color: var(--rm-text);
+  font-style: italic;
+  font-weight: 400;
+}
+.tpl-harvard .rm-contact + .rm-contact::before {
+  content: '•';
+  margin-right: 0.5em;
+  color: var(--rm-muted);
+}
+.tpl-harvard .rm-section-title {
+  text-align: left;
+  letter-spacing: 0.08em;
+  font-weight: 700;
+  border-bottom: 1.5px solid currentColor;
+  padding-bottom: 0.12em;
+  margin-bottom: 0.4em;
+}
+.tpl-harvard .rm-item-title {
+  font-weight: 700;
+}
+.tpl-harvard .rm-item-org {
+  font-style: italic;
+}
+
+/* ===================================================== Atelier (couture gold editorial) */
+.tpl-atelier {
+  --atelier-gold: #9a7b16;
+}
+.tpl-atelier .rm-name {
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--rm-text);
+}
+/* Gold monospace tagline under the name. */
+.tpl-atelier .rm-headline {
+  font-family: var(--rm-font-heading);
+  text-transform: uppercase;
+  letter-spacing: 0.26em;
+  font-size: calc(var(--rm-fs) * 0.78);
+  font-weight: 500;
+  color: var(--atelier-gold);
+  margin-top: 0.5em;
+}
+/* Hairline header closed by a short gold accent tick. */
+.tpl-atelier .rm-header {
+  position: relative;
+  border-bottom: 1px solid color-mix(in srgb, var(--rm-text) 14%, transparent);
+  padding-bottom: 0.7em;
+}
+.tpl-atelier .rm-header::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  width: 3em;
+  height: 2px;
+  background: var(--atelier-gold);
+}
+/* Gutter section labels: gold mono caps (sec-side puts them right-aligned). */
+.tpl-atelier .rm-section-title {
+  letter-spacing: 0.16em;
+  font-weight: 500;
+  font-size: calc(var(--rm-fs) * 0.82);
+}
+.tpl-atelier .rm-item-title {
+  font-weight: 700;
+  color: var(--rm-text);
+}
+
+/* ===================================================== Garamond (SheetsResume-style classic) */
+.tpl-garamond .rm-name {
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+.tpl-garamond .rm-headline {
+  color: var(--rm-text);
+  font-style: italic;
+  font-weight: 400;
+}
+.tpl-garamond .rm-contact + .rm-contact::before {
+  content: '•';
+  margin-right: 0.5em;
+  color: var(--rm-muted);
+}
+.tpl-garamond .rm-section-title {
+  letter-spacing: 0.12em;
+  font-weight: 700;
+  border-bottom: 1px solid currentColor;
+  padding-bottom: 0.1em;
+  margin-bottom: 0.4em;
+}
+.tpl-garamond .rm-item-title {
+  font-weight: 700;
+}
+
+/* ===================================================== Cambridge (RenderCV-style) */
+.tpl-cambridge .rm-name {
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+.tpl-cambridge .rm-headline {
+  color: var(--rm-text);
+  font-weight: 400;
+}
+/* Bullet-separated, centered contact line (no icons) — RenderCV's connections row. */
+.tpl-cambridge .rm-contact + .rm-contact::before {
+  content: '•';
+  margin-right: 0.5em;
+  color: var(--rm-muted);
+}
+/* Signature heading: bold title followed by a rule running to the right edge. */
+.tpl-cambridge .rm-section-title {
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+  border-bottom: none;
+  text-transform: none;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  margin-bottom: 0.45em;
+}
+.tpl-cambridge .rm-section-title::after {
+  content: '';
+  flex: 1 1 auto;
+  height: 1.4px;
+  background: currentColor;
+}
+/* Entry: position bold, company regular; location pushed to the right edge. */
+.tpl-cambridge .rm-item-title { font-weight: 700; }
+.tpl-cambridge .rm-item-org { font-weight: 600; }
+.tpl-cambridge .rm-item-sub {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5em;
+}
+.tpl-cambridge .rm-item-loc {
+  margin-left: auto;
+  font-style: italic;
+  white-space: nowrap;
+}
+
+/* ===================================================== Minimal */
+.tpl-minimal .rm-name {
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.tpl-minimal .rm-section-title {
+  color: var(--rm-muted);
+  font-weight: 600;
+  font-size: calc(var(--rm-fs) * 0.82);
+  letter-spacing: 0.2em;
+}
+.tpl-minimal .rm-headline {
+  color: var(--rm-muted);
+  font-weight: 400;
+}
+
+/* ===================================================== Executive */
+.tpl-executive .rm-name {
+  letter-spacing: 0;
+  font-weight: 700;
+}
+.tpl-executive .rm-section-title {
+  letter-spacing: 0.12em;
+  border-bottom-width: 1px;
+}
+.tpl-executive .rm-headline {
+  font-style: italic;
+  font-weight: 400;
+  color: var(--rm-muted);
+}
+
+/* ===================================================== Timeline */
+.tpl-timeline section[data-section='work'] .rm-section-body,
+.tpl-timeline section[data-section='projects'] .rm-section-body,
+.tpl-timeline section[data-section='education'] .rm-section-body,
+.tpl-timeline section[data-section='volunteer'] .rm-section-body {
+  position: relative;
+  padding-left: 18px;
+}
+.tpl-timeline section[data-section='work'] .rm-section-body::before,
+.tpl-timeline section[data-section='projects'] .rm-section-body::before,
+.tpl-timeline section[data-section='education'] .rm-section-body::before,
+.tpl-timeline section[data-section='volunteer'] .rm-section-body::before {
+  content: '';
+  position: absolute;
+  left: 4px;
+  top: 5px;
+  bottom: 5px;
+  width: 2px;
+  background: color-mix(in srgb, var(--rm-primary) 30%, transparent);
+}
+.tpl-timeline section[data-section='work'] .rm-item,
+.tpl-timeline section[data-section='projects'] .rm-item,
+.tpl-timeline section[data-section='education'] .rm-item,
+.tpl-timeline section[data-section='volunteer'] .rm-item {
+  position: relative;
+}
+.tpl-timeline section[data-section='work'] .rm-item::before,
+.tpl-timeline section[data-section='projects'] .rm-item::before,
+.tpl-timeline section[data-section='education'] .rm-item::before,
+.tpl-timeline section[data-section='volunteer'] .rm-item::before {
+  content: '';
+  position: absolute;
+  left: -18px;
+  top: 4px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--rm-bg);
+  border: 2px solid var(--rm-primary);
+}
+
+/* ===================================================== Double (dark sidebar) */
+.tpl-double .rm-col-aside,
+.tpl-creative .rm-col-aside {
+  --rm-pad: 32px;
+}
+.tpl-double .rm-name {
+  letter-spacing: -0.01em;
+}
+
+/* ===================================================== Double Colored */
+.tpl-double-colored .rm-col-aside .rm-photo {
+  display: block;
+  margin: 0 auto 14px;
+  width: 104px;
+  height: 104px;
+  border: 3px solid rgba(255, 255, 255, 0.35);
+}
+
+/* ===================================================== Aside (light right rail) */
+.tpl-aside .rm-col-aside {
+  border-left: 1px solid color-mix(in srgb, var(--rm-muted) 25%, transparent);
+}
+.tpl-aside .rm-section-title {
+  font-size: calc(var(--rm-fs) * 0.86);
+  letter-spacing: 0.16em;
+  color: var(--rm-primary);
+}
+
+/* ===================================================== Compact */
+.tpl-compact .rm-bullets {
+  gap: 1.5px;
+}
+.tpl-compact .rm-section-title {
+  font-size: calc(var(--rm-fs) * 0.95);
+  letter-spacing: 0.08em;
+}
+.tpl-compact .rm-header {
+  margin-bottom: 8px;
+}
+
+/* ===================================================== Elegant */
+.tpl-elegant .rm-name {
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.tpl-elegant .rm-headline {
+  text-transform: uppercase;
+  letter-spacing: 0.28em;
+  font-size: calc(var(--rm-fs) * 0.92);
+  color: var(--rm-muted);
+}
+.tpl-elegant .rm-section-title {
+  text-align: center;
+  letter-spacing: 0.26em;
+  font-weight: 600;
+  font-size: calc(var(--rm-fs) * 0.92);
+  color: var(--rm-primary);
+}
+.tpl-elegant .rm-header-centered::after {
+  content: '';
+  display: block;
+  width: 48px;
+  height: 1px;
+  background: var(--rm-primary);
+  margin: 12px auto 0;
+}
+
+/* ===================================================== Contemporary (gutter) */
+.tpl-contemporary .rm-section-title {
+  color: var(--rm-primary);
+  font-size: calc(var(--rm-fs) * 0.9);
+  letter-spacing: 0.14em;
+}
+.tpl-contemporary .rm-name {
+  color: var(--rm-primary);
+}
+
+/* ===================================================== Polished (banner) */
+.tpl-polished .rm-header-banner {
+  border-radius: 0 0 14px 14px;
+}
+.tpl-polished .rm-chip {
+  border-radius: 9999px;
+  padding: 2px 10px;
+}
+
+/* ===================================================== Technical (mono) */
+.tpl-technical .rm-section-title {
+  font-family: var(--rm-font-heading);
+  letter-spacing: 0;
+  text-transform: lowercase;
+}
+.tpl-technical .rm-section-title::before {
+  content: '// ';
+  opacity: 0.5;
+}
+.tpl-technical .rm-chip {
+  background: transparent;
+  border: 1px solid color-mix(in srgb, var(--rm-primary) 40%, transparent);
+  border-radius: 4px;
+  font-family: var(--rm-font-heading);
+  font-size: calc(var(--rm-fs) * 0.82);
+}
+.tpl-technical .rm-name {
+  letter-spacing: -0.02em;
+}
+
+/* ===================================================== Creative */
+.tpl-creative .rm-header-banner {
+  background: linear-gradient(120deg, var(--rm-primary), color-mix(in srgb, var(--rm-primary) 55%, #22d3ee));
+  border-radius: 0 0 16px 16px;
+}
+.tpl-creative .rm-col-aside {
+  background: linear-gradient(180deg, var(--rm-sidebar-bg), color-mix(in srgb, var(--rm-sidebar-bg) 70%, #000));
+}
+.tpl-creative .rm-col-aside .rm-photo {
+  display: block;
+  margin: 0 auto 14px;
+  width: 110px;
+  height: 110px;
+}
+.tpl-creative .rm-chip {
+  border-radius: 9999px;
+}
+
+/* ===================================================== Ivy League */
+.tpl-ivy .rm-name {
+  letter-spacing: 0.04em;
+}
+.tpl-ivy .rm-section-title {
+  font-variant: small-caps;
+  text-transform: none;
+  letter-spacing: 0.08em;
+  font-weight: 700;
+}
+.tpl-ivy .rm-headline {
+  color: var(--rm-text);
+  font-style: italic;
+  font-weight: 400;
+}
+.tpl-ivy .rm-contact + .rm-contact::before {
+  content: '|';
+  margin-right: 12px;
+  opacity: 0.4;
+}
+
+/* ===================================================== Onyx (monochrome) */
+.tpl-onyx .rm-name {
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+}
+.tpl-onyx .rm-section-title {
+  letter-spacing: 0.16em;
+  font-weight: 700;
+}
+.tpl-onyx .rm-headline {
+  color: var(--rm-muted);
+  font-weight: 500;
+}
+
+/* ===================================================== Cobalt (banner) */
+.tpl-cobalt .rm-header-banner {
+  border-radius: 0 0 12px 12px;
+}
+.tpl-cobalt .rm-chip {
+  border-radius: 9999px;
+  padding: 2px 10px;
+}
+
+/* ===================================================== Academic (serif CV) */
+.tpl-academic .rm-section-title {
+  font-variant: small-caps;
+  text-transform: none;
+  letter-spacing: 0.06em;
+  font-weight: 700;
+}
+.tpl-academic .rm-headline {
+  font-style: italic;
+  font-weight: 400;
+  color: var(--rm-text);
+}
+.tpl-academic .rm-contact + .rm-contact::before {
+  content: '·';
+  margin-right: 12px;
+  opacity: 0.5;
+}
+
+/* ===================================================== Verdant (green sidebar) */
+.tpl-verdant .rm-col-aside {
+  border-left: 1px solid color-mix(in srgb, var(--rm-primary) 20%, transparent);
+}
+.tpl-verdant .rm-section-title {
+  color: var(--rm-primary);
+  font-size: calc(var(--rm-fs) * 0.86);
+  letter-spacing: 0.14em;
+}
+.tpl-verdant .rm-col-aside .rm-chip {
+  background: color-mix(in srgb, var(--rm-primary) 14%, transparent);
+  color: var(--rm-primary);
+}
+
+/* ===================================================== Sienna (warm serif) */
+.tpl-sienna .rm-name {
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.tpl-sienna .rm-headline {
+  text-transform: uppercase;
+  letter-spacing: 0.26em;
+  font-size: calc(var(--rm-fs) * 0.9);
+  color: var(--rm-muted);
+}
+.tpl-sienna .rm-section-title {
+  text-align: center;
+  letter-spacing: 0.2em;
+  font-weight: 600;
+  font-size: calc(var(--rm-fs) * 0.9);
+  color: var(--rm-primary);
+}
+.tpl-sienna .rm-header-centered::after {
+  content: '';
+  display: block;
+  width: 44px;
+  height: 1px;
+  background: var(--rm-primary);
+  margin: 12px auto 0;
+}
+
+/* ===================================================== Newton (academic serif) */
+.tpl-newton .rm-name {
+  letter-spacing: 0.06em;
+  font-weight: 700;
+}
+.tpl-newton .rm-section-title {
+  font-variant: small-caps;
+  text-transform: none;
+  letter-spacing: 0.1em;
+  font-weight: 700;
+  border-color: var(--rm-text);
+}
+.tpl-newton .rm-headline {
+  font-style: italic;
+  color: var(--rm-text);
+  font-weight: 400;
+}
+.tpl-newton .rm-header-centered {
+  border-bottom: 1.5px solid var(--rm-text);
+  padding-bottom: 0.5em;
+}
+.tpl-newton .rm-contact + .rm-contact::before {
+  content: '·';
+  margin-right: 0.7em;
+  opacity: 0.5;
+}
+
+/* ===================================================== Deedy (two-column) */
+.tpl-deedy .rm-name {
+  font-size: calc(var(--rm-name-size) * 1.05);
+  letter-spacing: -0.01em;
+  line-height: 0.98;
+}
+.tpl-deedy .rm-headline {
+  font-weight: 700;
+  color: var(--rm-primary);
+}
+.tpl-deedy .rm-section-title {
+  border-bottom: none;
+  letter-spacing: 0.16em;
+  color: var(--rm-primary);
+  font-weight: 800;
+}
+.tpl-deedy .rm-col-aside .rm-section-title {
+  color: inherit;
+}
+.tpl-deedy .rm-col-aside {
+  border-right: 2px solid color-mix(in srgb, var(--rm-primary) 30%, transparent);
+}
+
+/* ===================================================== Slate (gutter teal) */
+.tpl-slate .rm-section-title {
+  color: var(--rm-primary);
+  font-size: calc(var(--rm-fs) * 0.92);
+  letter-spacing: 0.14em;
+}
+.tpl-slate .rm-name {
+  color: var(--rm-text);
+  letter-spacing: -0.01em;
+}
+
+/* ===================================================== Mercury (navy executive) */
+.tpl-mercury .rm-section-title {
+  letter-spacing: 0.1em;
+  border-bottom-width: 1px;
+}
+.tpl-mercury .rm-headline {
+  font-style: italic;
+  font-weight: 400;
+  color: var(--rm-muted);
+}
+.tpl-mercury .rm-name {
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+/* ===================================================== Halcyon (cyan sidebar + photo) */
+.tpl-halcyon .rm-col-aside {
+  border-left: 1px solid color-mix(in srgb, var(--rm-primary) 22%, transparent);
+}
+.tpl-halcyon .rm-col-aside .rm-photo {
+  display: block;
+  margin: 0 auto 0.9em;
+  border: 3px solid color-mix(in srgb, var(--rm-primary) 25%, #fff);
+}
+.tpl-halcyon .rm-section-title {
+  color: var(--rm-primary);
+  font-size: calc(var(--rm-fs) * 0.88);
+  letter-spacing: 0.14em;
+}
+.tpl-halcyon .rm-chip {
+  border-radius: 9999px;
+}
+
+/* ===================================================== Graphite (monochrome ink) */
+.tpl-graphite .rm-section-title {
+  letter-spacing: 0.12em;
+  border-left-width: 3px;
+}
+.tpl-graphite .rm-name {
+  letter-spacing: -0.02em;
+}
+.tpl-graphite .rm-chip {
+  background: color-mix(in srgb, var(--rm-text) 8%, transparent);
+  color: var(--rm-text);
+  border: 1px solid color-mix(in srgb, var(--rm-text) 18%, transparent);
+}
+.tpl-graphite .rm-headline {
+  color: var(--rm-muted);
+  font-weight: 600;
+}
+
+/* ===================================================== Portrait (photo sidebar) */
+.tpl-portrait .rm-col-aside {
+  --rm-pad: 30px;
+}
+.tpl-portrait .rm-col-aside .rm-photo {
+  display: block;
+  margin: 0 auto 1em;
+  width: var(--rm-photo-size, 9.6em);
+  height: var(--rm-photo-size, 9.6em);
+  border: 3px solid rgba(255, 255, 255, 0.18);
+}
+.tpl-portrait .rm-name {
+  letter-spacing: -0.01em;
+}
+.tpl-portrait .rm-col-aside .rm-chip {
+  background: color-mix(in srgb, currentColor 14%, transparent);
+}
+
+/* ===================================================== Spotlight (banner + photo) */
+.tpl-spotlight .rm-header-banner {
+  background: linear-gradient(120deg, var(--rm-primary), color-mix(in srgb, var(--rm-primary) 55%, #ec4899));
+  border-radius: 0 0 18px 18px;
+  align-items: center;
+}
+.tpl-spotlight .rm-header-banner .rm-photo {
+  border: 3px solid rgba(255, 255, 255, 0.6);
+}
+.tpl-spotlight .rm-chip {
+  border-radius: 9999px;
+}
+
+/* ===================================================== Mono (stark minimal) */
+.tpl-mono .rm-name {
+  letter-spacing: -0.02em;
+  font-weight: 800;
+}
+.tpl-mono .rm-header-standard {
+  border-bottom: 2.5px solid var(--rm-text);
+  padding-bottom: 0.55em;
+}
+.tpl-mono .rm-section-title {
+  font-size: calc(var(--rm-fs) * 0.84);
+  letter-spacing: 0.22em;
+  font-weight: 700;
+}
+.tpl-mono .rm-headline {
+  color: var(--rm-muted);
+  font-weight: 500;
+}
+
+/* ===================================================== Opal (pastel sidebar) */
+.tpl-opal .rm-col-aside .rm-photo {
+  display: block;
+  margin: 0 auto 0.9em;
+  border: 3px solid color-mix(in srgb, var(--rm-primary) 30%, #fff);
+}
+.tpl-opal .rm-section-title {
+  color: var(--rm-primary);
+  font-size: calc(var(--rm-fs) * 0.88);
+  letter-spacing: 0.14em;
+}
+.tpl-opal .rm-chip {
+  border-radius: 9999px;
+}
+
+/* ===================================================== Clarity (structured pro) */
+.tpl-clarity .rm-name {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.tpl-clarity .rm-headline {
+  font-weight: 600;
+  color: var(--rm-primary);
+}
+/* heavy, confident section rule */
+.tpl-clarity .rm-section-title {
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  border-bottom: 2px solid color-mix(in srgb, var(--rm-text) 78%, transparent);
+  padding-bottom: 0.28em;
+}
+/* white right rail with a hairline divider instead of a colored slab */
+.tpl-clarity .rm-col-aside {
+  border-left: 1px solid #e3e7ee;
+}
+/* dotted separators between entries (main column) */
+.tpl-clarity .rm-col-main .rm-section-body > .rm-item + .rm-item {
+  border-top: 1px dotted color-mix(in srgb, var(--rm-muted) 55%, transparent);
+  padding-top: calc(var(--rm-item-gap) * 0.9);
+}
+.tpl-clarity .rm-item-title {
+  font-weight: 700;
+}
+/* employer / institution pops in the accent */
+.tpl-clarity .rm-item-org {
+  color: var(--rm-primary);
+  font-weight: 600;
+}
+/* pipe separators inside the meta row */
+.tpl-clarity .rm-item-sub > *:not(:first-child)::before {
+  content: '|';
+  margin-right: 0.85em;
+  color: color-mix(in srgb, var(--rm-muted) 45%, transparent);
+}
+/* …but an EMPTY editable keeps its placeholder — the pipe shares the same
+   ::before and would otherwise clobber it, leaving a stray separator and a
+   near-invisible click target on the edit canvas. */
+.tpl-clarity .rm-item-sub > .rm-editable:empty:not(:first-child)::before {
+  content: attr(data-placeholder);
+  margin-right: 0;
+  color: inherit;
+  opacity: 0.4;
+}
+/* education score block: pushed right, divided by a vertical hairline */
+.tpl-clarity .rm-item-score {
+  margin-left: auto;
+  padding-left: 0.9em;
+  border-left: 1.5px solid #dbe1ea;
+  color: var(--rm-primary);
+  font-weight: 700;
+}
+.tpl-clarity .rm-item-score::before {
+  content: none !important; /* no pipe before the score block — it has its divider */
+}
+/* skills as underlined tags */
+.tpl-clarity .rm-chip {
+  background: transparent;
+  border: none;
+  border-bottom: 1.5px solid color-mix(in srgb, var(--rm-muted) 50%, transparent);
+  border-radius: 0;
+  padding: 0.02em 0.1em 0.22em;
+  font-weight: 600;
+}
+/* certifications & awards read as a two-column grid in the main flow */
+.tpl-clarity .rm-col-main .rm-section[data-section='certificates'] .rm-section-body,
+.tpl-clarity .rm-col-main .rm-section[data-section='awards'] .rm-section-body {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: calc(var(--rm-item-gap) * 0.9) 1.6em;
+}
+.tpl-clarity .rm-col-main .rm-section[data-section='certificates'] .rm-item + .rm-item,
+.tpl-clarity .rm-col-main .rm-section[data-section='awards'] .rm-item + .rm-item {
+  border-top: none; /* grid cells don't stack, so no dotted rule */
+  padding-top: 0;
+}
+
+/* ===================================================== Obsidian (dark luxury cards) */
+.tpl-obsidian .rm-name {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.tpl-obsidian .rm-headline {
+  color: var(--rm-primary);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+.tpl-obsidian .rm-header-standard {
+  border-bottom: 1px solid #23262e;
+  padding-bottom: 0.7em;
+}
+/* tiny tracked gold labels instead of big headings */
+.tpl-obsidian .rm-section-title {
+  color: var(--rm-primary);
+  font-size: calc(var(--rm-fs) * 0.82);
+  font-weight: 700;
+  letter-spacing: 0.22em;
+}
+/* every entry is a tactile card on the layered black */
+.tpl-obsidian .rm-section-body > .rm-item {
+  background: #15171d;
+  border: 1px solid #262a33;
+  border-radius: 12px;
+  padding: 0.75em 0.95em;
+}
+.tpl-obsidian .rm-item-title {
+  color: #f4f5f8;
+  font-weight: 700;
+}
+.tpl-obsidian .rm-item-org {
+  color: var(--rm-primary);
+}
+.tpl-obsidian .rm-chip {
+  background: #191c23;
+  border-color: #2c313c;
+  color: #cfd5e0;
+}
+.tpl-obsidian .rm-skill-group-name {
+  color: #f4f5f8;
+}
+.tpl-obsidian .rm-dot.on,
+.tpl-obsidian .rm-level-fill {
+  background: var(--rm-primary);
+}
+.tpl-obsidian .rm-dot {
+  background: #262a33;
+}
+.tpl-obsidian .rm-bullets li::marker {
+  color: var(--rm-primary);
+}
+
+/* ===================================================== Onyx Noir (dark full-page) */
+:is(.tpl-onyx-noir, .tpl-onyx-gold) .rm-name {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--rm-text);
+}
+:is(.tpl-onyx-noir, .tpl-onyx-gold) .rm-headline {
+  color: var(--rm-primary);
+  font-weight: 600;
+}
+:is(.tpl-onyx-noir, .tpl-onyx-gold) .rm-section-title {
+  color: var(--rm-text);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+:is(.tpl-onyx-noir, .tpl-onyx-gold) .rm-section-title::after {
+  background: var(--rm-primary);
+  opacity: 0.6;
+}
+:is(.tpl-onyx-noir, .tpl-onyx-gold) .rm-item-title {
+  color: var(--rm-text);
+  font-weight: 600;
+}
+/* chips read as soft glass on the dark page */
+:is(.tpl-onyx-noir, .tpl-onyx-gold) .rm-chip {
+  background: color-mix(in srgb, var(--rm-text) 8%, transparent);
+  border-color: color-mix(in srgb, var(--rm-text) 16%, transparent);
+  color: color-mix(in srgb, var(--rm-text) 86%, transparent);
+}
+:is(.tpl-onyx-noir, .tpl-onyx-gold) .rm-skill-group-name {
+  color: var(--rm-primary);
+}
+/* proficiency meters glow in the accent */
+:is(.tpl-onyx-noir, .tpl-onyx-gold) .rm-dot.on,
+:is(.tpl-onyx-noir, .tpl-onyx-gold) .rm-level-fill {
+  background: var(--rm-primary);
+}
+:is(.tpl-onyx-noir, .tpl-onyx-gold) .rm-dot {
+  background: color-mix(in srgb, var(--rm-text) 18%, transparent);
+}
+
+/* ===================================================== Cascade / Sapphire / Garnet
+   (bold colored-sidebar two-columns — base .rm-col-aside carries the fill; these
+   just refine the name + chips) */
+.tpl-cascade .rm-name,
+.tpl-sapphire .rm-name,
+.tpl-garnet .rm-name {
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+.tpl-cascade .rm-col-aside .rm-chip,
+.tpl-sapphire .rm-col-aside .rm-chip,
+.tpl-garnet .rm-col-aside .rm-chip {
+  background: color-mix(in srgb, #fff 16%, transparent);
+  border-color: color-mix(in srgb, #fff 26%, transparent);
+  color: inherit;
+}
+
+/* =====================================================================
+   PER-SECTION STYLE OVERRIDES (user-picked in the canvas section gear).
+   Scoped .sec-ov-* / .skl-ov-* classes on one .rm-section — they must beat
+   any template's root-level default, so they live at the END of this file
+   with .rm-root-anchored specificity. Each block fully resets what other
+   heading styles set (rules, bars, boxes, pseudo-elements).
+   ===================================================================== */
+
+/* --- heading: shared reset --- */
+.rm-root .rm-section[class*='sec-ov-'] .rm-section-title {
+  background: transparent;
+  border-left: none;
+  border-radius: 0;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+}
+.rm-root .rm-section[class*='sec-ov-'] .rm-section-title::before,
+.rm-root .rm-section[class*='sec-ov-'] .rm-section-title::after {
+  content: none;
+}
+
+.rm-root .rm-section.sec-ov-accent-underline .rm-section-title {
+  border-bottom: 2.5px solid var(--rm-primary);
+  padding-bottom: 0.25em;
+}
+.rm-root .rm-section.sec-ov-boxed-outline .rm-section-title {
+  border: 1.5px solid color-mix(in srgb, var(--rm-primary) 85%, currentColor);
+  padding: 0.22em 0.7em;
+  border-radius: 4px;
+  display: inline-flex;
+  background: transparent;
+  color: var(--rm-primary);
+}
+.rm-root .rm-section.sec-ov-double-rule .rm-section-title {
+  border-top: 1.2px solid color-mix(in srgb, currentColor 45%, transparent);
+  border-bottom: 1.2px solid color-mix(in srgb, currentColor 45%, transparent);
+  padding: 0.25em 0;
+  margin-top: 0.2em;
+}
+.rm-root .rm-section.sec-ov-wavy .rm-section-title {
+  border-bottom: none;
+  text-decoration: underline wavy var(--rm-primary);
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1.5px;
+}
+.rm-root .rm-section.sec-ov-underline .rm-section-title {
+  border-bottom: 1.5px solid color-mix(in srgb, currentColor 60%, transparent);
+  padding-bottom: 0.25em;
+}
+.rm-root .rm-section.sec-ov-rule-after .rm-section-title {
+  border-bottom: none;
+}
+.rm-root .rm-section.sec-ov-rule-after .rm-section-title::after {
+  content: '';
+  flex: 1;
+  height: 1.5px;
+  background: currentColor;
+  opacity: 0.32;
+}
+.rm-root .rm-section.sec-ov-bar .rm-section-title {
+  border-bottom: none;
+  border-left: 3px solid var(--rm-primary);
+  padding: 1px 0 1px 10px;
+}
+.rm-root .rm-section.sec-ov-boxed .rm-section-title {
+  border-bottom: none;
+  background: var(--rm-primary);
+  color: #fff;
+  padding: 3px 9px;
+  border-radius: 4px;
+  display: inline-flex;
+}
+.rm-root .rm-section.sec-ov-lead-rule .rm-section-title {
+  border-bottom: none;
+}
+.rm-root .rm-section.sec-ov-lead-rule .rm-section-title::before {
+  content: '';
+  width: 1.5em;
+  height: 2.2px;
+  flex: none;
+  background: var(--rm-primary);
+  border-radius: 2px;
+}
+.rm-root .rm-section.sec-ov-plain .rm-section-title {
+  border-bottom: none;
+}
+/* badge: the accent diamond chip beside the heading (MPR signature) */
+.rm-root .rm-section.sec-ov-badge .rm-section-title {
+  border-bottom: 1.5px solid color-mix(in srgb, currentColor 30%, transparent);
+  padding-bottom: 0.28em;
+}
+.rm-root .rm-section.sec-ov-badge .rm-section-icon {
+  display: inline-flex;
+  background: var(--rm-primary);
+  color: #fff;
+  border: none;
+  border-radius: 2.5px;
+  width: 1.5em;
+  height: 1.5em;
+  margin-right: 0.2em;
+  rotate: 45deg;
+  scale: 0.86;
+}
+.rm-root .rm-section.sec-ov-badge .rm-section-icon svg {
+  transform: rotate(-45deg);
+}
+/* no icon chip (traditional templates)? draw a plain accent diamond */
+.rm-root .rm-section.sec-ov-badge .rm-section-title:not(:has(.rm-section-icon))::before {
+  content: '';
+  width: 0.52em;
+  height: 0.52em;
+  flex: none;
+  background: var(--rm-primary);
+  transform: rotate(45deg);
+}
+/* strike: the title sits ON a full-width rule (MPR cbg2 signature) */
+.rm-root .rm-section.sec-ov-strike .rm-section-title {
+  border-bottom: none;
+  position: relative;
+}
+.rm-root .rm-section.sec-ov-strike .rm-section-title::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1.2px;
+  background: currentColor;
+  opacity: 0.38;
+}
+.rm-root .rm-section.sec-ov-strike .rm-section-title-text,
+.rm-root .rm-section.sec-ov-strike .rm-section-icon {
+  /* Beats .rm-icons .rm-section-icon (artboard.css), which hangs the chip in
+     the left gutter via position:absolute + right:100%. This rule only wins
+     the position tug-of-war (higher specificity); without resetting the
+     offsets too, right/top/transform survive as a *relative* shift and throw
+     the chip a container-width off-canvas. Same fix as
+     .rm-icons.sec-boxed/.sec-bar/.sec-side (artboard.css) — keep the icon inline. */
+  position: relative;
+  right: auto;
+  top: auto;
+  transform: none;
+  background: var(--rm-bg);
+  padding-right: 0.55em;
+}
+.rm-root .rm-col-aside .rm-section.sec-ov-strike .rm-section-title-text,
+.rm-root .rm-col-aside .rm-section.sec-ov-strike .rm-section-icon {
+  background: var(--rm-sidebar-bg);
+}
+
+/* --- skills display overrides (view chips + live edit chips) --- */
+.rm-root .rm-section.skl-ov-chips :is(.rm-chip, .rm-chip-edit) {
+  background: color-mix(in srgb, var(--rm-primary) 9%, transparent);
+  border: 1px solid color-mix(in srgb, var(--rm-primary) 26%, transparent);
+  border-radius: 9999px;
+  color: inherit;
+  font-weight: 500;
+}
+.rm-root .rm-section.skl-ov-tags :is(.rm-chip, .rm-chip-edit) {
+  background: transparent;
+  border: none;
+  border-bottom: 1.5px solid color-mix(in srgb, var(--rm-muted) 55%, transparent);
+  border-radius: 0;
+  padding-left: 0.12em;
+  padding-right: 0.12em;
+  font-weight: 600;
+}
+.rm-root .rm-section.skl-ov-inline :is(.rm-chip, .rm-chip-edit) {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 0 0.1em;
+}
+.rm-root .rm-section.skl-ov-inline :is(.rm-chip:not(:last-child), .rm-chip-edit:not(:nth-last-child(2)))::after {
+  content: '·';
+  margin-left: 0.55em;
+  color: var(--rm-muted);
+}
+.rm-root .rm-section.skl-ov-grid :is(.rm-chips, .rm-chips-edit) {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.3em 1.3em;
+}
+.rm-root .rm-section.skl-ov-grid :is(.rm-chip, .rm-chip-edit) {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 0.5em;
+}
+.rm-root .rm-section.skl-ov-grid :is(.rm-chip, .rm-chip-edit)::before {
+  content: '';
+  width: 0.34em;
+  height: 0.34em;
+  flex: none;
+  border-radius: 1px;
+  background: var(--rm-primary);
+  transform: rotate(45deg) translateY(-1px);
+}
+.rm-root .rm-section.skl-ov-grid .rm-add-btn {
+  grid-column: 1 / -1;
+}
+
+/* --- entry-layout overrides: how a section's entries flow --- */
+/* timeline: ONE continuous rail down the section with an accent dot per entry
+   (drawn on the body, not per item, so flex gaps can never break it) */
+.rm-root .rm-section.lay-ov-timeline .rm-section-body {
+  position: relative;
+}
+.rm-root .rm-section.lay-ov-timeline .rm-section-body::before {
+  content: '';
+  position: absolute;
+  left: calc(0.25em - 1px);
+  top: 0.55em;
+  bottom: 0.55em;
+  width: 2px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--rm-primary) 42%, transparent);
+}
+.rm-root .rm-section.lay-ov-timeline .rm-section-body > .rm-item {
+  position: relative;
+  padding-left: 1.25em;
+}
+.rm-root .rm-section.lay-ov-timeline .rm-section-body > .rm-item::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.32em;
+  width: 0.52em;
+  height: 0.52em;
+  border-radius: 50%;
+  background: var(--rm-primary);
+  /* a ring of page color so the dot reads crisply ON the rail */
+  box-shadow: 0 0 0 2px var(--rm-bg);
+  z-index: 1;
+}
+/* the edit-only "+ Add" row indents to align with the rail */
+.rm-root .rm-section.lay-ov-timeline .rm-section-body > .rm-add-entry-row {
+  padding-left: 1.25em;
+}
+/* entries with a logo/badge: shift the mark gutter past the rail + dot */
+.rm-root .rm-section.lay-ov-timeline .rm-section-body > .rm-item.rm-has-mark {
+  --rm-mark-left: 1.25em;
+  padding-left: calc(1.25em + var(--rm-badge-size, 1.65em) + 0.5em);
+}
+/* cards: each entry on its own soft card (adapts to light & dark pages) */
+.rm-root .rm-section.lay-ov-cards .rm-section-body > .rm-item {
+  background: color-mix(in srgb, var(--rm-text) 4%, transparent);
+  border: 1px solid color-mix(in srgb, var(--rm-text) 11%, transparent);
+  border-radius: 10px;
+  padding: 0.65em 0.85em;
+}
+/* …and with a mark, the gutter starts inside the card's own padding */
+.rm-root .rm-section.lay-ov-cards .rm-section-body > .rm-item.rm-has-mark {
+  --rm-mark-left: 0.85em;
+  padding-left: calc(0.85em + var(--rm-badge-size, 1.65em) + 0.5em);
+}
+/* grid: entries in two columns (great for certifications / awards / education) */
+.rm-root .rm-section.lay-ov-grid .rm-section-body {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: calc(var(--rm-item-gap) * 0.9) 1.6em;
+}
+.rm-root .rm-section.lay-ov-grid .rm-section-body > .rm-item {
+  margin: 0;
+}
+.rm-root .rm-section.lay-ov-grid .rm-section-body > :is(.rm-add-entry-row, .rm-add-btn) {
+  grid-column: 1 / -1;
+}
+/* divided: a dotted hairline between entries */
+.rm-root .rm-section.lay-ov-divided .rm-section-body > .rm-item + .rm-item {
+  border-top: 1px dotted color-mix(in srgb, var(--rm-muted) 55%, transparent);
+  padding-top: calc(var(--rm-item-gap) * 0.9);
+}
+
+/* --- override styles on a COLORED SIDEBAR: accents follow the sidebar text so
+       they never vanish against the fill (e.g. teal-on-teal) --- */
+.rm-root .rm-col-aside .rm-section.sec-ov-boxed .rm-section-title {
+  background: color-mix(in srgb, currentColor 16%, transparent);
+  color: inherit;
+}
+.rm-root .rm-col-aside .rm-section.sec-ov-bar .rm-section-title {
+  border-left-color: currentColor;
+}
+.rm-root .rm-col-aside .rm-section.sec-ov-lead-rule .rm-section-title::before,
+.rm-root .rm-col-aside .rm-section.sec-ov-badge .rm-section-title:not(:has(.rm-section-icon))::before {
+  background: currentColor;
+}
+.rm-root .rm-col-aside .rm-section.sec-ov-badge .rm-section-icon {
+  background: color-mix(in srgb, #fff 88%, transparent);
+  color: var(--rm-sidebar-bg);
+}
+.rm-root .rm-col-aside .rm-section.lay-ov-timeline .rm-section-body::before {
+  background: color-mix(in srgb, currentColor 40%, transparent);
+}
+.rm-root .rm-col-aside .rm-section.lay-ov-timeline .rm-section-body > .rm-item::before {
+  background: currentColor;
+  box-shadow: 0 0 0 2px var(--rm-sidebar-bg);
+}
+.rm-root .rm-col-aside .rm-section.lay-ov-cards .rm-section-body > .rm-item {
+  background: color-mix(in srgb, #fff 9%, transparent);
+  border-color: color-mix(in srgb, #fff 22%, transparent);
+}
+.rm-root .rm-col-aside .rm-section.skl-ov-chips :is(.rm-chip, .rm-chip-edit) {
+  background: color-mix(in srgb, #fff 14%, transparent);
+  border-color: color-mix(in srgb, #fff 30%, transparent);
+}
+.rm-root .rm-col-aside .rm-section.skl-ov-tags :is(.rm-chip, .rm-chip-edit) {
+  border-bottom-color: color-mix(in srgb, currentColor 50%, transparent);
+}
+.rm-root .rm-col-aside .rm-section.skl-ov-grid :is(.rm-chip, .rm-chip-edit)::before {
+  background: currentColor;
+}
+
+
+/* --- education score placement (user's pick in the gear) --- */
+.rm-root .rm-section.score-ov-right .rm-item-score {
+  margin-left: auto;
+  padding-left: 0.85em;
+  border-left: 1.5px solid color-mix(in srgb, var(--rm-muted) 38%, transparent);
+  color: var(--rm-primary);
+  font-weight: 700;
+}
+.rm-root .rm-section.score-ov-pill .rm-item-score {
+  margin-left: 0.35em;
+  background: color-mix(in srgb, var(--rm-primary) 12%, transparent);
+  color: var(--rm-primary);
+  border-radius: 9999px;
+  padding: 0.04em 0.6em;
+  font-weight: 600;
+}
