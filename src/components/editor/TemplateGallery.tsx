@@ -1,5 +1,5 @@
 import { memo, useMemo, useState, useRef, useEffect } from 'react'
-import { Check, ShieldCheck, Sparkles, Search, Maximize2 } from 'lucide-react'
+import { Check, ShieldCheck, Sparkles, Search, Maximize2, LayoutGrid, Palette, Type } from 'lucide-react'
 import { Tag, Tooltip, Input, Segmented, Button } from 'antd'
 import type { ResumeDocument } from '@/core/types/document'
 import type { TemplateConfig } from '@/core/types/template'
@@ -12,13 +12,13 @@ import { TemplatePreviewModal } from './TemplatePreviewModal'
 import { cn } from '@/shared/utils'
 import { SAMPLE_CONTENT } from '@/data/sample'
 
-export type TemplateCategory = 'all' | 'modern' | 'single-column' | 'two-column' | 'classic' | 'creative' | 'photo'
+export type TemplateCategory = 'all' | 'single-column' | 'two-column' | 'modern' | 'classic' | 'creative' | 'photo'
 
 const CATEGORIES: { id: TemplateCategory; label: string }[] = [
   { id: 'all', label: 'All' },
-  { id: 'modern', label: 'Modern' },
   { id: 'single-column', label: '1-Column' },
   { id: 'two-column', label: '2-Column' },
+  { id: 'modern', label: 'Modern' },
   { id: 'classic', label: 'Classic' },
   { id: 'creative', label: 'Creative' },
   { id: 'photo', label: 'Photo' },
@@ -66,15 +66,41 @@ export function TemplateGallery({ doc }: { doc: ResumeDocument }) {
     return isBlank ? { ...doc, content: SAMPLE_CONTENT } : doc
   }, [doc])
 
+  // Compute category counts dynamically
+  const categoryCounts = useMemo(() => {
+    const counts: Record<TemplateCategory, number> = {
+      all: TEMPLATES.length,
+      'single-column': 0,
+      'two-column': 0,
+      modern: 0,
+      classic: 0,
+      creative: 0,
+      photo: 0,
+    }
+    for (const tpl of TEMPLATES) {
+      if ((tpl.defaults.layout.columns ?? 1) === 1) counts['single-column']++
+      if ((tpl.defaults.layout.columns ?? 1) === 2) counts['two-column']++
+      if (matchesCategory(tpl, 'modern')) counts.modern++
+      if (matchesCategory(tpl, 'classic')) counts.classic++
+      if (matchesCategory(tpl, 'creative')) counts.creative++
+      if (matchesCategory(tpl, 'photo')) counts.photo++
+    }
+    return counts
+  }, [])
+
   const filteredTemplates = useMemo(() => {
     return TEMPLATES.filter((tpl) => {
       const matchCat = matchesCategory(tpl, category)
       if (!matchCat) return false
       if (!search.trim()) return true
       const q = search.toLowerCase()
+      const fontName = tpl.defaults.typography.fontFamily?.toLowerCase() ?? ''
+      const headingFont = tpl.defaults.typography.headingFamily?.toLowerCase() ?? ''
       return (
         tpl.name.toLowerCase().includes(q) ||
         tpl.description.toLowerCase().includes(q) ||
+        fontName.includes(q) ||
+        headingFont.includes(q) ||
         tpl.tags.some((t) => t.toLowerCase().includes(q))
       )
     })
@@ -82,18 +108,20 @@ export function TemplateGallery({ doc }: { doc: ResumeDocument }) {
 
   return (
     <div className="space-y-3.5">
-      {/* Banner */}
-      <div className="rounded-xl border border-border bg-muted/30 p-3">
-        <p className="text-xs leading-relaxed text-muted-foreground flex items-center gap-2">
+      {/* Header Info Toolbar */}
+      <div className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border border-border/80 bg-muted/30">
+        <div className="flex items-center gap-2">
           <Sparkles className="h-4 w-4 text-primary shrink-0" />
-          <span>
-            <strong className="text-foreground">{TEMPLATES.length} ATS-Friendly Templates</strong> —{' '}
-            Hover to inspect in big preview modal or select to apply.
+          <span className="text-xs font-semibold text-foreground">
+            {TEMPLATES.length} ATS-Friendly Templates
           </span>
-        </p>
+        </div>
+        <span className="text-[11px] text-muted-foreground">
+          Showing {filteredTemplates.length} of {TEMPLATES.length}
+        </span>
       </div>
 
-      {/* Category Tabs */}
+      {/* Category Tabs & Search */}
       <div className="space-y-2">
         <div className="overflow-x-auto pb-1 no-scrollbar">
           <Segmented
@@ -103,9 +131,8 @@ export function TemplateGallery({ doc }: { doc: ResumeDocument }) {
             options={CATEGORIES.map((c) => ({
               value: c.id,
               label: (
-                <span className="text-[11px] font-medium px-1.5 py-0.5">
-                  {c.label}
-                  {c.id === 'all' ? ` (${TEMPLATES.length})` : ''}
+                <span className="text-[11px] font-medium px-1.5 py-0.5 whitespace-nowrap">
+                  {c.label} ({categoryCounts[c.id]})
                 </span>
               ),
             }))}
@@ -115,7 +142,7 @@ export function TemplateGallery({ doc }: { doc: ResumeDocument }) {
         {/* Search bar */}
         <Input
           prefix={<Search className="h-3.5 w-3.5 text-muted-foreground mr-1" />}
-          placeholder="Search templates by name, tag, font..."
+          placeholder="Search by name, tag, font (e.g. Inter, Serif, 2-Col)..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           allowClear
@@ -130,7 +157,7 @@ export function TemplateGallery({ doc }: { doc: ResumeDocument }) {
           No templates match "{search}". Try another category or search query.
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-3.5">
+        <div className="grid grid-cols-2 gap-3">
           {filteredTemplates.map((tpl) => (
             <TemplateCard
               key={tpl.id}
@@ -251,21 +278,24 @@ const TemplateCard = memo(function TemplateCard({
   onPick: () => void
   onInspect: () => void
 }) {
+  const cols = tpl.defaults.layout.columns ?? 1
+  const font = tpl.defaults.typography.fontFamily ?? 'Inter'
+  const primaryColor = tpl.defaults.theme.primary || '#3b82f6'
+
   return (
     <div
-      onClick={onInspect}
       className={cn(
-        'group relative flex flex-col overflow-hidden rounded-xl border bg-surface text-left transition-all duration-200 cursor-pointer shadow-2xs hover:shadow-md hover:-translate-y-0.5',
+        'group relative flex flex-col overflow-hidden rounded-xl border bg-surface text-left transition-all duration-200 shadow-2xs hover:shadow-md hover:-translate-y-0.5',
         active
           ? 'border-primary ring-2 ring-primary/40 shadow-sm'
           : 'border-border hover:border-primary/60'
       )}
     >
-      {/* Thumbnail Container with Lazy Observer */}
-      <div className="relative">
+      {/* Thumbnail Container */}
+      <div className="relative cursor-pointer" onClick={onInspect}>
         <LazyTemplateThumbnail doc={doc} tpl={tpl} />
 
-        {/* Hover Action Overlay */}
+        {/* Hover Overlay */}
         <div className="absolute inset-0 bg-slate-900/60 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex flex-col items-center justify-center gap-2 p-2 backdrop-blur-[1px] z-10">
           <Button
             type="primary"
@@ -275,7 +305,7 @@ const TemplateCard = memo(function TemplateCard({
               e.stopPropagation()
               onInspect()
             }}
-            className="text-xs font-medium shadow-md flex items-center gap-1"
+            className="text-xs font-medium shadow-md flex items-center gap-1 cursor-pointer"
           >
             Big Preview
           </Button>
@@ -286,36 +316,69 @@ const TemplateCard = memo(function TemplateCard({
               e.stopPropagation()
               onPick()
             }}
-            className="text-xs font-medium bg-white/90 hover:bg-white text-slate-800 border-none shadow-xs"
+            className={cn(
+              'text-xs font-medium border-none shadow-xs cursor-pointer',
+              active ? 'bg-primary text-white font-semibold' : 'bg-white/95 hover:bg-white text-slate-800'
+            )}
           >
             {active ? 'Active' : 'Apply'}
           </Button>
         </div>
 
-        {active && (
-          <Tag
-            color="blue"
-            className="absolute right-2 top-2 m-0 border-none font-semibold flex items-center gap-1 shadow-xs z-20"
-          >
-            <Check className="h-3 w-3" />
-            Active
+        {/* Top Badges */}
+        <div className="absolute top-2 left-2 right-2 flex items-center justify-between pointer-events-none z-20">
+          <Tag className="m-0 border-none bg-slate-900/80 text-white text-[10px] px-1.5 py-0 font-medium rounded shadow-xs">
+            {cols === 2 ? '2-Col' : '1-Col'}
           </Tag>
-        )}
-      </div>
 
-      {/* Template Details Footer */}
-      <div className="flex items-center justify-between gap-1.5 px-3 py-2 bg-surface">
-        <span className="text-xs font-semibold text-foreground truncate">{tpl.name}</span>
-        {tpl.atsSafe && (
-          <Tooltip title="Parses cleanly in applicant tracking systems">
-            <Tag color="success" className="m-0 border-none text-[10px] px-1.5 py-0 flex items-center gap-1">
+          {active ? (
+            <Tag
+              color="blue"
+              className="m-0 border-none font-semibold flex items-center gap-1 shadow-xs"
+            >
+              <Check className="h-3 w-3" />
+              Active
+            </Tag>
+          ) : tpl.atsSafe ? (
+            <Tag color="success" className="m-0 border-none text-[10px] px-1.5 py-0 flex items-center gap-1 shadow-xs">
               <ShieldCheck className="h-3 w-3" />
               ATS
             </Tag>
-          </Tooltip>
-        )}
+          ) : null}
+        </div>
+      </div>
+
+      {/* Template Details & Quick Actions Footer */}
+      <div className="p-2.5 bg-surface flex flex-col gap-2">
+        <div className="flex items-center justify-between gap-1.5">
+          <span className="text-xs font-semibold text-foreground truncate cursor-pointer hover:text-primary" onClick={onInspect}>
+            {tpl.name}
+          </span>
+          <span
+            className="w-3 h-3 rounded-full shrink-0 border border-border/80 shadow-2xs"
+            style={{ backgroundColor: primaryColor }}
+            title={`Primary Color: ${primaryColor}`}
+          />
+        </div>
+
+        <div className="flex items-center justify-between text-[10px] text-muted-foreground">
+          <span className="truncate max-w-[90px]" title={font}>
+            {font}
+          </span>
+          <button
+            type="button"
+            onClick={onPick}
+            className={cn(
+              'px-2 py-0.5 rounded text-[11px] font-medium transition-colors cursor-pointer',
+              active
+                ? 'bg-primary/10 text-primary font-semibold'
+                : 'bg-muted hover:bg-primary hover:text-white text-muted-foreground'
+            )}
+          >
+            {active ? 'Selected' : 'Use'}
+          </button>
+        </div>
       </div>
     </div>
   )
 })
-

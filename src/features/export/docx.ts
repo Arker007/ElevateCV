@@ -191,113 +191,135 @@ function photoParagraph(doc: ResumeDocument, sizePx: number, align: (typeof Alig
 /* -------------------------------------------------------- section builder */
 
 function buildSections(keys: string[], doc: ResumeDocument, C: Ctx, width: number): Paragraph[] {
-  const { content } = doc
+  const { content, metadata } = doc
   const out: Paragraph[] = []
   const b = doc.content.basics
-  const meter = C.prof === 'dots' || C.prof === 'bars' || C.prof === 'stars'
+  const dFormat = metadata.typography.dateFormat
 
   for (const key of keys) {
     const label = sectionLabel(key, doc)
+    const ss = metadata.layout.sectionSettings?.[key]
+    const showDates = ss?.showDates !== false
+    const showLocation = ss?.showLocation !== false
+    const showSummary = ss?.showSummary !== false
+    const showBullets = ss?.showBullets !== false
+    const showKeywords = ss?.showKeywords !== false
+    const secProf = (ss?.meterStyle ?? C.prof) as string
+    const secBullet = (ss?.bulletStyle ?? C.bullet) as string
+    const secCtx: Ctx = { ...C, prof: secProf, bullet: secBullet }
+    const meter = secProf === 'dots' || secProf === 'bars' || secProf === 'stars'
+
     if (key === 'summary') {
       if (!has(b.summary)) continue
-      out.push(heading(label, C), ...summaryParas(b.summary!, C))
+      out.push(heading(label, secCtx), ...summaryParas(b.summary!, secCtx))
     } else if (key === 'work') {
-      out.push(heading(label, C))
+      out.push(heading(label, secCtx))
       for (const w of content.work) {
-        out.push(titleDate(w.position || w.name || 'Role', formatDateRange(w.startDate, w.endDate), C, width))
-        const s = [w.name && w.position ? w.name : '', w.location].filter(Boolean).join('  ·  ')
-        if (s) out.push(sub(s, C))
-        if (has(w.summary)) out.push(...summaryParas(w.summary!, C))
-        out.push(...bulletsOf(w.highlights ?? [], C))
+        const dateStr = showDates ? formatDateRange(w.startDate, w.endDate, { format: dFormat }) : undefined
+        out.push(titleDate(w.position || w.name || 'Role', dateStr, secCtx, width))
+        const s = [w.name && w.position ? w.name : '', showLocation ? w.location : ''].filter(Boolean).join('  ·  ')
+        if (s) out.push(sub(s, secCtx))
+        if (showSummary && has(w.summary)) out.push(...summaryParas(w.summary!, secCtx))
+        if (showBullets) out.push(...bulletsOf(w.highlights ?? [], secCtx))
       }
     } else if (key === 'education') {
-      out.push(heading(label, C))
+      out.push(heading(label, secCtx))
       for (const e of content.education) {
-        out.push(titleDate(e.institution || 'Institution', formatDateRange(e.startDate, e.endDate), C, width))
-        const line = [[e.studyType, e.area].filter(Boolean).join(', '), e.score].filter(Boolean).join('  ·  ')
-        if (line) out.push(sub(line, C))
-        if (has(e.summary)) out.push(...summaryParas(e.summary!, C))
+        const dateStr = showDates ? formatDateRange(e.startDate, e.endDate, { format: dFormat }) : undefined
+        out.push(titleDate(e.institution || 'Institution', dateStr, secCtx, width))
+        const loc = showLocation ? e.location : ''
+        const line = [[e.studyType, e.area].filter(Boolean).join(', '), loc, e.score].filter(Boolean).join('  ·  ')
+        if (line) out.push(sub(line, secCtx))
+        if (showSummary && has(e.summary)) out.push(...summaryParas(e.summary!, secCtx))
       }
     } else if (key === 'projects') {
-      out.push(heading(label, C))
+      out.push(heading(label, secCtx))
       for (const p of content.projects) {
-        out.push(titleDate(p.name || 'Project', formatDateRange(p.startDate, p.endDate), C, width))
-        if (p.url) out.push(new Paragraph({ spacing: { after: 24 }, children: [new TextRun({ text: prettyUrl(p.url), color: C.accent, size: SIZE.sub })] }))
-        if (p.description) out.push(sub(p.description, C))
-        out.push(...bulletsOf(p.highlights ?? [], C))
-        if (p.keywords?.length) out.push(new Paragraph({ spacing: { after: 30 }, children: [new TextRun({ text: p.keywords.join('  ·  '), color: C.muted, size: SIZE.sub })] }))
+        const dateStr = showDates ? formatDateRange(p.startDate, p.endDate, { format: dFormat }) : undefined
+        out.push(titleDate(p.name || 'Project', dateStr, secCtx, width))
+        if (p.url) out.push(new Paragraph({ spacing: { after: 24 }, children: [new TextRun({ text: prettyUrl(p.url), color: secCtx.accent, size: SIZE.sub })] }))
+        if (showSummary && p.description) out.push(sub(p.description, secCtx))
+        if (showBullets) out.push(...bulletsOf(p.highlights ?? [], secCtx))
+        if (showKeywords && p.keywords?.length) out.push(new Paragraph({ spacing: { after: 30 }, children: [new TextRun({ text: p.keywords.join('  ·  '), color: secCtx.muted, size: SIZE.sub })] }))
       }
     } else if (key === 'skills') {
-      out.push(heading(label, C))
+      out.push(heading(label, secCtx))
       for (const g of content.skills) {
         const hasKw = !!g.keywords?.length
         if (!hasKw && typeof g.rating === 'number' && meter) {
-          out.push(new Paragraph({ spacing: { after: 30 }, children: [new TextRun({ text: `${g.name}\t`, bold: true, color: C.body, size: SIZE.body }), ...meterRuns(g.rating, C.prof, C.accent, C.muted)], tabStops: [{ type: TabStopType.RIGHT, position: width }] }))
+          out.push(new Paragraph({ spacing: { after: 30 }, children: [new TextRun({ text: `${g.name}\t`, bold: true, color: secCtx.body, size: SIZE.body }), ...meterRuns(g.rating, secProf, secCtx.accent, secCtx.muted)], tabStops: [{ type: TabStopType.RIGHT, position: width }] }))
         } else {
           const kids: ParagraphChild[] = []
-          if (g.name) kids.push(new TextRun({ text: `${g.name}:  `, bold: true, color: C.body, size: SIZE.body }))
-          kids.push(new TextRun({ text: (g.keywords ?? []).join('   ·   '), color: C.body, size: SIZE.body }))
+          if (g.name) kids.push(new TextRun({ text: `${g.name}:  `, bold: true, color: secCtx.body, size: SIZE.body }))
+          kids.push(new TextRun({ text: (g.keywords ?? []).join('   ·   '), color: secCtx.body, size: SIZE.body }))
           out.push(new Paragraph({ spacing: { after: 36 }, children: kids }))
         }
       }
     } else if (key === 'languages') {
-      out.push(heading(label, C))
+      out.push(heading(label, secCtx))
       for (const l of content.languages) {
         if (typeof l.rating === 'number' && meter) {
-          out.push(new Paragraph({ spacing: { after: 28 }, children: [new TextRun({ text: `${l.language}\t`, bold: true, color: C.body, size: SIZE.body }), ...meterRuns(l.rating, C.prof, C.accent, C.muted)], tabStops: [{ type: TabStopType.RIGHT, position: width }] }))
+          out.push(new Paragraph({ spacing: { after: 28 }, children: [new TextRun({ text: `${l.language}\t`, bold: true, color: secCtx.body, size: SIZE.body }), ...meterRuns(l.rating, secProf, secCtx.accent, secCtx.muted)], tabStops: [{ type: TabStopType.RIGHT, position: width }] }))
         } else {
-          const kids: ParagraphChild[] = [new TextRun({ text: l.language || '', bold: true, color: C.body, size: SIZE.body })]
-          if (l.fluency && C.prof !== 'none') kids.push(new TextRun({ text: `  —  ${l.fluency}`, color: C.muted, size: SIZE.sub }))
+          const kids: ParagraphChild[] = [new TextRun({ text: l.language || '', bold: true, color: secCtx.body, size: SIZE.body })]
+          if (l.fluency && secProf !== 'none') kids.push(new TextRun({ text: `  —  ${l.fluency}`, color: secCtx.muted, size: SIZE.sub }))
           out.push(new Paragraph({ spacing: { after: 28 }, children: kids }))
         }
       }
     } else if (key === 'certificates') {
-      out.push(heading(label, C))
-      for (const c of content.certificates) out.push(titleDate([c.name, c.issuer].filter(Boolean).join('  —  '), formatDate(c.date), C, width))
+      out.push(heading(label, secCtx))
+      for (const c of content.certificates) {
+        const dateStr = showDates ? formatDate(c.date, { format: dFormat }) : undefined
+        out.push(titleDate([c.name, c.issuer].filter(Boolean).join('  —  '), dateStr, secCtx, width))
+      }
     } else if (key === 'awards') {
-      out.push(heading(label, C))
+      out.push(heading(label, secCtx))
       for (const a of content.awards) {
-        out.push(titleDate([a.title, a.awarder].filter(Boolean).join('  —  '), formatDate(a.date), C, width))
-        if (has(a.summary)) out.push(...summaryParas(a.summary, C))
+        const dateStr = showDates ? formatDate(a.date, { format: dFormat }) : undefined
+        out.push(titleDate([a.title, a.awarder].filter(Boolean).join('  —  '), dateStr, secCtx, width))
+        if (showSummary && has(a.summary)) out.push(...summaryParas(a.summary, secCtx))
       }
     } else if (key === 'publications') {
-      out.push(heading(label, C))
+      out.push(heading(label, secCtx))
       for (const p of content.publications) {
-        out.push(titleDate([p.name, p.publisher].filter(Boolean).join('  —  '), formatDate(p.releaseDate), C, width))
-        if (has(p.summary)) out.push(...summaryParas(p.summary, C))
+        const dateStr = showDates ? formatDate(p.releaseDate, { format: dFormat }) : undefined
+        out.push(titleDate([p.name, p.publisher].filter(Boolean).join('  —  '), dateStr, secCtx, width))
+        if (showSummary && has(p.summary)) out.push(...summaryParas(p.summary, secCtx))
       }
     } else if (key === 'volunteer') {
-      out.push(heading(label, C))
+      out.push(heading(label, secCtx))
       for (const v of content.volunteer) {
-        out.push(titleDate(v.position || v.organization || 'Role', formatDateRange(v.startDate, v.endDate), C, width))
-        if (v.position && v.organization) out.push(sub(v.organization, C))
-        if (has(v.summary)) out.push(...summaryParas(v.summary, C))
-        out.push(...bulletsOf(v.highlights ?? [], C))
+        const dateStr = showDates ? formatDateRange(v.startDate, v.endDate, { format: dFormat }) : undefined
+        out.push(titleDate(v.position || v.organization || 'Role', dateStr, secCtx, width))
+        if (v.position && v.organization) out.push(sub(v.organization, secCtx))
+        if (showSummary && has(v.summary)) out.push(...summaryParas(v.summary, secCtx))
+        if (showBullets) out.push(...bulletsOf(v.highlights ?? [], secCtx))
       }
     } else if (key === 'interests') {
-      out.push(heading(label, C))
+      out.push(heading(label, secCtx))
       for (const it of content.interests) {
-        const kids: ParagraphChild[] = [new TextRun({ text: it.name || '', bold: true, color: C.body, size: SIZE.body })]
-        if (it.keywords?.length) kids.push(new TextRun({ text: `:  ${it.keywords.join(', ')}`, color: C.muted, size: SIZE.sub }))
+        const kids: ParagraphChild[] = [new TextRun({ text: it.name || '', bold: true, color: secCtx.body, size: SIZE.body })]
+        if (it.keywords?.length) kids.push(new TextRun({ text: `:  ${it.keywords.join(', ')}`, color: secCtx.muted, size: SIZE.sub }))
         out.push(new Paragraph({ spacing: { after: 28 }, children: kids }))
       }
     } else if (key === 'references') {
-      out.push(heading(label, C))
+      out.push(heading(label, secCtx))
       for (const r of content.references) {
-        if (r.name) out.push(new Paragraph({ spacing: { after: 4 }, children: [new TextRun({ text: r.name, bold: true, color: C.body, size: SIZE.body })] }))
-        if (r.reference) out.push(sub(r.reference, C))
+        if (r.name) out.push(new Paragraph({ spacing: { after: 4 }, children: [new TextRun({ text: r.name, bold: true, color: secCtx.body, size: SIZE.body })] }))
+        if (r.reference) out.push(sub(r.reference, secCtx))
       }
     } else if (key.startsWith('custom-')) {
       const id = key.slice('custom-'.length)
       const section = content.custom.find((c) => c.id === id)
       if (!section || !section.items.length) continue
-      out.push(heading(label, C))
+      out.push(heading(label, secCtx))
       for (const it of section.items) {
-        out.push(titleDate(it.name || '', formatDate(it.date), C, width))
-        const s = [it.subtitle, it.location].filter(Boolean).join('  ·  ')
-        if (s) out.push(sub(s, C))
-        if (has(it.summary)) out.push(...summaryParas(it.summary, C))
-        out.push(...bulletsOf(it.highlights ?? [], C))
+        const dateStr = showDates ? formatDate(it.date, { format: dFormat }) : undefined
+        out.push(titleDate(it.name || '', dateStr, secCtx, width))
+        const s = [it.subtitle, showLocation ? it.location : ''].filter(Boolean).join('  ·  ')
+        if (s) out.push(sub(s, secCtx))
+        if (showSummary && has(it.summary)) out.push(...summaryParas(it.summary, secCtx))
+        if (showBullets) out.push(...bulletsOf(it.highlights ?? [], secCtx))
       }
     }
   }
@@ -310,18 +332,39 @@ function buildHeader(doc: ResumeDocument, C: Ctx): Paragraph[] {
     new Paragraph({ spacing: { after: 20 }, children: [new TextRun({ text: b.name || 'Your Name', bold: true, color: C.accent, size: SIZE.name, font: C.headFont })] }),
   ]
   if (b.label) out.push(new Paragraph({ spacing: { after: 40 }, children: [new TextRun({ text: b.label, color: C.accent, size: SIZE.headline, font: C.headFont })] }))
-  const contacts: string[] = []
+
+  const map = new Map<string, string>()
   const email = cleanEmail(b.email)
-  if (email) contacts.push(email)
-  if (b.phone) contacts.push(b.phone)
+  if (email) map.set('email', email)
+  if (b.phone) map.set('phone', b.phone)
   const loc = [b.location?.city, b.location?.region].filter(Boolean).join(', ')
-  if (loc) contacts.push(loc)
-  if (b.url) contacts.push(prettyUrl(b.url))
-  for (const p of b.profiles ?? []) {
-    const handle = p.username || prettyUrl(p.url)
-    if (handle && p.network) contacts.push(`${p.network}: ${handle}`)
-    else if (handle || p.network) contacts.push(handle || p.network)
+  if (loc) map.set('location', loc)
+  if (b.url) map.set('website', prettyUrl(b.url))
+
+  for (let i = 0; i < (b.profiles ?? []).length; i++) {
+    const p = b.profiles![i]
+    const key = p.id || `p_${i}`
+    const handle = (p.username || '').replace(/^@+/, '')
+    const text = prettyUrl(p.url) || (p.network ? (handle ? `${p.network}: ${handle}` : p.network) : handle)
+    if (text) map.set(key, text)
   }
+
+  const contacts: string[] = []
+  const seen = new Set<string>()
+  const order = doc.metadata.layout.contactOrder ?? []
+
+  for (const k of order) {
+    if (map.has(k)) {
+      contacts.push(map.get(k)!)
+      seen.add(k)
+    }
+  }
+  for (const [k, v] of map.entries()) {
+    if (!seen.has(k)) {
+      contacts.push(v)
+    }
+  }
+
   if (contacts.length) out.push(new Paragraph({ spacing: { after: 100 }, children: [new TextRun({ text: contacts.join('   •   '), color: C.muted, size: SIZE.sub })] }))
   return out
 }

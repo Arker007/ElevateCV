@@ -7,7 +7,8 @@ import { ocrPage } from '../ocr'
 export async function readRawDocument(pdfBuffer: ArrayBuffer): Promise<RawDocument> {
   const pdfjsLib = await import('pdfjs-dist')
   if (!pdfjsLib.GlobalWorkerOptions.workerSrc) {
-    pdfjsLib.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.mjs`
+    const pdfWorkerUrl = (await import('pdfjs-dist/build/pdf.worker.min.mjs?url')).default
+    pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl
   }
 
   const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(pdfBuffer) })

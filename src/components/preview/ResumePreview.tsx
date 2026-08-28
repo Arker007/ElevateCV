@@ -207,7 +207,28 @@ export function ResumePreview({ doc }: { doc: ResumeDocument }) {
   useEffect(() => {
     const el = scrollRef.current
     if (!el) return
-    const measure = () => setContainerW(el.clientWidth)
+
+    let timeoutId: ReturnType<typeof setTimeout> | null = null
+
+    const measure = () => {
+      const width = el.clientWidth
+      if (width === 0) return
+
+      // Immediate on first measurement, debounced on subsequent resizes
+      setContainerW((prev) => {
+        if (prev === 0) {
+          return width
+        }
+        if (timeoutId) clearTimeout(timeoutId)
+        timeoutId = setTimeout(() => {
+          if (scrollRef.current) {
+            setContainerW(scrollRef.current.clientWidth)
+          }
+        }, 50)
+        return prev
+      })
+    }
+
     measure()
     const ro = new ResizeObserver(measure)
     ro.observe(el)
@@ -215,6 +236,7 @@ export function ResumePreview({ doc }: { doc: ResumeDocument }) {
     io.observe(el)
     window.addEventListener('resize', measure)
     return () => {
+      if (timeoutId) clearTimeout(timeoutId)
       ro.disconnect()
       io.disconnect()
       window.removeEventListener('resize', measure)
@@ -223,26 +245,62 @@ export function ResumePreview({ doc }: { doc: ResumeDocument }) {
 
   // Measure the EDITABLE canvas height (incl. edit-only chrome) — used only to
   // size the white sheet so the "+ Add" controls never spill onto the gray.
-  useLayoutEffect(() => {
+  useEffect(() => {
     const el = innerRef.current
     if (!el) return
-    const measure = () => setContentH(el.scrollHeight)
+    let timeoutId: ReturnType<typeof setTimeout> | null = null
+    const measure = () => {
+      const sh = el.scrollHeight
+      setContentH((prev) => {
+        if (prev === 0) {
+          return sh
+        }
+        if (timeoutId) clearTimeout(timeoutId)
+        timeoutId = setTimeout(() => {
+          if (innerRef.current) {
+            setContentH(innerRef.current.scrollHeight)
+          }
+        }, 50)
+        return prev
+      })
+    }
     measure()
     const ro = new ResizeObserver(measure)
     ro.observe(el)
-    return () => ro.disconnect()
+    return () => {
+      if (timeoutId) clearTimeout(timeoutId)
+      ro.disconnect()
+    }
   }, [])
 
   // Measure the PRINTABLE height from the hidden print-mode render — this drives
   // the auto-fit and the page count, so the editor agrees with the exported PDF.
-  useLayoutEffect(() => {
+  useEffect(() => {
     const el = measureRef.current
     if (!el) return
-    const measure = () => setPrintH(el.scrollHeight)
+    let timeoutId: ReturnType<typeof setTimeout> | null = null
+    const measure = () => {
+      const sh = el.scrollHeight
+      setPrintH((prev) => {
+        if (prev === 0) {
+          return sh
+        }
+        if (timeoutId) clearTimeout(timeoutId)
+        timeoutId = setTimeout(() => {
+          if (measureRef.current) {
+            setPrintH(measureRef.current.scrollHeight)
+          }
+        }, 50)
+        return prev
+      })
+    }
     measure()
     const ro = new ResizeObserver(measure)
     ro.observe(el)
-    return () => ro.disconnect()
+    return () => {
+      if (timeoutId) clearTimeout(timeoutId)
+      ro.disconnect()
+    }
   }, [])
 
   // Re-measure once fonts for the chosen families have actually loaded.
@@ -587,13 +645,13 @@ export function ResumePreview({ doc }: { doc: ResumeDocument }) {
         {/* unmistakable mode flag — floating over the canvas while previewing */}
         {previewExact && (
           <div className="pointer-events-none sticky top-3 z-20 flex h-0 justify-center overflow-visible">
-            <div className="pointer-events-auto flex items-center gap-2.5 rounded-full border border-primary/30 bg-surface/95 py-1.5 pl-3.5 pr-2 text-xs font-medium text-foreground shadow-float backdrop-blur">
+            <div className="pointer-events-auto flex items-center gap-3 rounded-full border border-primary/30 bg-surface/95 pl-[14px] pr-0 py-0 h-[28px] text-xs font-medium text-foreground shadow-float backdrop-blur">
               <span className="h-2 w-2 rounded-full bg-primary animate-pulse" aria-hidden />
               <span className="whitespace-nowrap">
                 Exact PDF Preview<span className="hidden sm:inline"> — this is precisely what exports</span>
               </span>
               <button
-                className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground shadow-sm transition hover:brightness-110 active:scale-95"
+                className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3 h-full text-xs font-semibold text-primary-foreground shadow-sm transition hover:brightness-110 active:scale-95"
                 onClick={() => {
                   setPreviewExact(false)
                   setLeftOpen(true)
@@ -652,6 +710,7 @@ export function ResumePreview({ doc }: { doc: ResumeDocument }) {
                 badgeTops={pageBadgeTops}
                 pageCount={pagePageCount}
                 variant={previewExact ? 'hairline' : 'band'}
+                pageNumbers={doc.metadata.page.pageNumbers}
               />
             </div>
           </div>

@@ -7,11 +7,12 @@ import { useMemo, type CSSProperties, type ReactNode } from 'react'
 import type { ResumeDocument } from '@/core/types/document'
 import type { RenderMode, TemplateConfig } from '@/core/types/template'
 import { fontStack, ensureFont } from '@/data/fonts'
-import { MM_TO_PX } from '@/core/types/metadata'
+import { MM_TO_PX, getLinksSettings } from '@/core/types/metadata'
 import { resolveOrder, sectionLabel } from '@/core/sections'
 import { safeHref } from '@/shared/utils'
 import { SectionBody } from './sections'
 import { ContactIcons, networkIcon, prettyUrl, cleanEmail } from './atoms'
+import { formatLinkDisplay } from './linkUtils'
 import { Ed, type EditFn, type MetaEditFn } from './Editable'
 import { SectionGear } from './SectionGear'
 import { HeaderGear } from './HeaderGear'
@@ -84,24 +85,50 @@ interface ContactEntry {
 function buildContacts(doc: ResumeDocument): ContactEntry[] {
   const b = doc.content.basics
   const order = doc.metadata.layout.contactOrder ?? []
+  const linksSettings = getLinksSettings(doc.metadata)
   const { Mail, Phone, Globe, MapPin } = ContactIcons
   const loc = [b.location?.city, b.location?.region].filter(Boolean).join(', ')
   const email = cleanEmail(b.email)
 
   const map = new Map<string, ContactEntry>()
 
-  if (email) map.set('email', { icon: <Mail />, text: email, href: `mailto:${email}` })
-  if (b.phone) map.set('phone', { icon: <Phone />, text: b.phone, href: `tel:${b.phone.replace(/[^\d+]/g, '')}` })
+  if (email) map.set('email', { icon: <Mail />, text: email, href: linksSettings.pdfHyperlinks ? `mailto:${email}` : undefined })
+  if (b.phone) map.set('phone', { icon: <Phone />, text: b.phone, href: linksSettings.pdfHyperlinks ? `tel:${b.phone.replace(/[^\d+]/g, '')}` : undefined })
   if (loc) map.set('location', { icon: <MapPin />, text: loc })
-  if (b.url) map.set('website', { icon: <Globe />, text: prettyUrl(b.url), href: safeHref(b.url) })
+  if (b.url) {
+    const text = formatLinkDisplay({
+      url: b.url,
+      display: linksSettings.display,
+      longUrlBehavior: linksSettings.longUrlBehavior,
+    })
+    map.set('website', {
+      icon: <Globe />,
+      text,
+      href: linksSettings.pdfHyperlinks ? safeHref(b.url) : undefined,
+    })
+  }
 
   for (let i = 0; i < (b.profiles ?? []).length; i++) {
     const p = b.profiles![i]
     const key = p.id || `p_${i}`
     const Icon = networkIcon(p.network)
     const handle = (p.username || '').replace(/^@+/, '')
-    const text = prettyUrl(p.url) || (p.network ? (handle ? `${p.network} · ${handle}` : p.network) : handle)
-    if (text) map.set(key, { icon: <Icon />, text, href: safeHref(p.url) })
+    const defaultLabel = p.network ? (handle ? `${p.network} · ${handle}` : p.network) : handle
+    const text = formatLinkDisplay({
+      url: p.url,
+      label: defaultLabel,
+      display: linksSettings.display,
+      longUrlBehavior: linksSettings.longUrlBehavior,
+      network: p.network,
+      username: p.username,
+    })
+    if (text) {
+      map.set(key, {
+        icon: <Icon />,
+        text,
+        href: linksSettings.pdfHyperlinks ? safeHref(p.url) : undefined,
+      })
+    }
   }
 
   const out: ContactEntry[] = []
@@ -493,12 +520,15 @@ function Section({ sectionKey, doc, config, edit, editMeta }: { sectionKey: stri
   // Per-section style overrides (user picks in the section gear) or global heading style
   const ss = doc.metadata.layout.sectionSettings?.[sectionKey]
   const headingStyle = ss?.headingStyle || doc.metadata.layout.sectionHeadingStyle
+  const skillsStyle = ss?.skillsStyle || (sectionKey === 'skills' ? doc.metadata.layout.skillsStyle : undefined)
+  const entryLayout = ss?.entryLayout || doc.metadata.layout.entryLayout
+  const scoreStyle = ss?.scoreStyle || (sectionKey === 'education' ? doc.metadata.layout.scoreStyle : undefined)
   const cls = [
     'rm-section',
     headingStyle ? `sec-ov-${headingStyle}` : '',
-    ss?.skillsStyle ? `skl-ov-${ss.skillsStyle}` : '',
-    ss?.entryLayout ? `lay-ov-${ss.entryLayout}` : '',
-    ss?.scoreStyle ? `score-ov-${ss.scoreStyle}` : '',
+    skillsStyle ? `skl-ov-${skillsStyle}` : '',
+    entryLayout ? `lay-ov-${entryLayout}` : '',
+    scoreStyle ? `score-ov-${scoreStyle}` : '',
   ]
     .filter(Boolean)
     .join(' ')
@@ -506,12 +536,15 @@ function Section({ sectionKey, doc, config, edit, editMeta }: { sectionKey: stri
   // element, so overrides scope themselves without any extra CSS.
   const BADGE_SIZE: Record<string, string> = { s: '1.3em', m: '1.65em', l: '2.3em' }
   const BADGE_RADIUS: Record<string, string> = { rounded: '0.28em', circle: '9999px', square: '0px' }
+  const badgeSize = ss?.badgeSize || doc.metadata.layout.badgeSize
+  const badgeShape = ss?.badgeShape || doc.metadata.layout.badgeShape
+  const bulletStyle = ss?.bulletStyle
   const secStyle =
-    ss?.bulletStyle || ss?.badgeSize || ss?.badgeShape
+    bulletStyle || badgeSize || badgeShape
       ? ({
-          ...(ss?.bulletStyle ? { '--rm-bullet-type': BULLET_TYPE[ss.bulletStyle] } : {}),
-          ...(ss?.badgeSize ? { '--rm-badge-size': BADGE_SIZE[ss.badgeSize] } : {}),
-          ...(ss?.badgeShape ? { '--rm-badge-radius': BADGE_RADIUS[ss.badgeShape] } : {}),
+          ...(bulletStyle ? { '--rm-bullet-type': BULLET_TYPE[bulletStyle] } : {}),
+          ...(badgeSize ? { '--rm-badge-size': BADGE_SIZE[badgeSize] } : {}),
+          ...(badgeShape ? { '--rm-badge-radius': BADGE_RADIUS[badgeShape] } : {}),
         } as CSSProperties)
       : undefined
   return (
@@ -598,7 +631,7 @@ export function Artboard({
   const editing = !!edit
   const layoutCols = doc.metadata.layout.columns
   const isMixMode = layoutCols === 'mix' || layoutCols === 'MIX'
-  const isTwoColRequested = !isMixMode && (layoutCols === 2 || layoutCols === 'TWO_COLUMN' || layoutCols === 'two')
+  const isTwoColRequested = !isMixMode && (layoutCols === 2 || layoutCols === 'TWO_COLUMN')
 
   let { main, aside } = useMemo(() => resolveOrder(doc, { includeEmpty: editing }), [doc, editing])
 
@@ -624,12 +657,21 @@ export function Artboard({
       ? doc.metadata.layout.sectionIconStyle !== 'none'
       : config.sectionIcons ?? !NO_SECTION_ICONS.has(config.id)
 
+  const linksSettings = getLinksSettings(doc.metadata)
+
   const rootClass = [
     'rm-root',
     config.class,
     isMixMode ? 'rm-mix' : twoCol ? '' : 'rm-single',
     doc.metadata.typography.uppercaseHeadings ? 'rm-uppercase' : '',
     hasIcons ? 'rm-icons' : '',
+    linksSettings.showIcons ? '' : 'rm-no-icons',
+    `rm-links-${linksSettings.textStyle}`,
+    `rm-links-text-${linksSettings.textStyle}`,
+    `rm-links-icon-style-${linksSettings.iconStyle}`,
+    `rm-links-icon-size-${linksSettings.iconSize}`,
+    `rm-links-icon-spacing-${linksSettings.iconSpacing}`,
+    `rm-links-long-url-${linksSettings.longUrlBehavior}`,
     `hdr-${config.header}`,
     `sec-${config.section}`,
     `skl-${config.skills}`,
@@ -641,40 +683,85 @@ export function Artboard({
 
   const mixBlocks = doc.metadata.layout.mixBlocks || []
 
-  // Auto-generate effective mix blocks if mixBlocks is empty
+  // Auto-generate effective mix blocks if mixBlocks is empty, and sync hidden/new active sections
   const effectiveMixBlocks = useMemo(() => {
-    if (mixBlocks.length > 0) return mixBlocks
-
-    const result: Array<{
+    let baseBlocks: Array<{
       id: string
       type: 'HEADER' | 'SECTION' | 'PAGE_BREAK'
       targetColumn: 'FULL' | 'LEFT' | 'RIGHT'
-    }> = [
-      {
-        id: 'header',
-        type: 'HEADER',
-        targetColumn: doc.metadata.layout.headerPosition === 'LEFT' ? 'LEFT' : doc.metadata.layout.headerPosition === 'RIGHT' ? 'RIGHT' : 'FULL',
-      },
-    ]
+    }> = []
+
+    const activeKeys = new Set([...main, ...aside])
+
+    if (mixBlocks.length > 0) {
+      // 1. Map and preserve existing mixBlocks
+      baseBlocks = mixBlocks.map((b) => ({
+        id: b.id,
+        type: b.type as 'HEADER' | 'SECTION' | 'PAGE_BREAK',
+        targetColumn: (b.targetColumn || 'FULL') as 'FULL' | 'LEFT' | 'RIGHT',
+      }))
+
+      // 2. Filter out any SECTION blocks that are hidden or removed
+      const hiddenSet = new Set(doc.metadata.layout.hidden || [])
+      baseBlocks = baseBlocks.filter((b) => {
+        if (b.type !== 'SECTION') return true
+        return !hiddenSet.has(b.id)
+      })
+    } else {
+      // Build default from active sections
+      baseBlocks = [
+        {
+          id: 'header',
+          type: 'HEADER',
+          targetColumn: doc.metadata.layout.headerPosition === 'LEFT' ? 'LEFT' : doc.metadata.layout.headerPosition === 'RIGHT' ? 'RIGHT' : 'FULL',
+        },
+      ]
+
+      main.forEach((key) => {
+        baseBlocks.push({
+          id: key,
+          type: 'SECTION',
+          targetColumn: key === 'summary' ? 'FULL' : 'LEFT',
+        })
+      })
+
+      aside.forEach((key) => {
+        baseBlocks.push({
+          id: key,
+          type: 'SECTION',
+          targetColumn: 'RIGHT',
+        })
+      })
+    }
+
+    // 3. Append any active sections (from main or aside) that are missing from baseBlocks
+    const existingSectionIds = new Set(baseBlocks.filter((b) => b.type === 'SECTION').map((b) => b.id))
+    const isAsideLeft = doc.metadata.layout.sidebar === 'left'
 
     main.forEach((key) => {
-      result.push({
-        id: key,
-        type: 'SECTION',
-        targetColumn: key === 'summary' ? 'FULL' : 'LEFT',
-      })
+      if (!existingSectionIds.has(key)) {
+        baseBlocks.push({
+          id: key,
+          type: 'SECTION',
+          targetColumn: isMixMode ? 'FULL' : (isAsideLeft ? 'RIGHT' : 'LEFT'),
+        })
+        existingSectionIds.add(key)
+      }
     })
 
     aside.forEach((key) => {
-      result.push({
-        id: key,
-        type: 'SECTION',
-        targetColumn: 'RIGHT',
-      })
+      if (!existingSectionIds.has(key)) {
+        baseBlocks.push({
+          id: key,
+          type: 'SECTION',
+          targetColumn: isMixMode ? (isAsideLeft ? 'LEFT' : 'RIGHT') : (isAsideLeft ? 'LEFT' : 'RIGHT'),
+        })
+        existingSectionIds.add(key)
+      }
     })
 
-    return result
-  }, [mixBlocks, main, aside, doc.metadata.layout.headerPosition])
+    return baseBlocks
+  }, [mixBlocks, main, aside, doc.metadata.layout.headerPosition, doc.metadata.layout.sidebar, isMixMode])
 
   // MIX Mode Renderer
   if (isMixMode && effectiveMixBlocks.length > 0) {

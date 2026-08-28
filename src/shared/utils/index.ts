@@ -86,8 +86,13 @@ export function htmlEscape(s: string): string {
     .replace(/>/g, '&gt;')
 }
 
+export type DateFormatPattern = 'MMM YYYY' | 'MM/YYYY' | 'YYYY' | 'Month YYYY'
+
 /** Format an ISO-ish date string for display. Accepts "2021", "2021-05", "2021-05-01". */
-export function formatDate(value?: string, opts: { month?: 'short' | 'long' } = {}): string {
+export function formatDate(
+  value?: string,
+  opts: { month?: 'short' | 'long'; format?: DateFormatPattern } = {}
+): string {
   if (!value) return ''
   const trimmed = value.trim()
   if (/^present$/i.test(trimmed)) return 'Present'
@@ -95,16 +100,31 @@ export function formatDate(value?: string, opts: { month?: 'short' | 'long' } = 
   if (!/^\d{4}(-\d{1,2}){0,2}$/.test(trimmed)) return trimmed
   const [y, m] = trimmed.split('-')
   if (!m) return y
+
+  const pattern = opts.format || (opts.month === 'long' ? 'Month YYYY' : 'MMM YYYY')
+  if (pattern === 'YYYY') {
+    return y
+  }
+
   const monthIdx = Math.max(0, Math.min(11, parseInt(m, 10) - 1))
-  const months =
-    opts.month === 'long'
-      ? ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
-      : ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+  if (pattern === 'MM/YYYY') {
+    const mm = String(monthIdx + 1).padStart(2, '0')
+    return `${mm}/${y}`
+  }
+
+  const isLong = pattern === 'Month YYYY' || opts.month === 'long'
+  const months = isLong
+    ? ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+    : ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
   return `${months[monthIdx]} ${y}`
 }
 
 /** "Jan 2021 — Present" style range. */
-export function formatDateRange(start?: string, end?: string, opts?: { month?: 'short' | 'long' }): string {
+export function formatDateRange(
+  start?: string,
+  end?: string,
+  opts?: { month?: 'short' | 'long'; format?: DateFormatPattern }
+): string {
   const s = formatDate(start, opts)
   const e = end ? formatDate(end, opts) : 'Present'
   if (!s && !e) return ''

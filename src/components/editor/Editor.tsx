@@ -86,7 +86,7 @@ export function Editor({ doc }: { doc: ResumeDocument }) {
               // fixed 392px column beside the canvas.
               data-tour="panel"
               className={cn(
-                'order-1 flex min-h-0 w-full flex-1 flex-col overflow-hidden border-border bg-surface md:order-none md:flex-none md:border-r transition-[width] duration-150',
+                'order-1 flex min-h-0 w-full flex-1 flex-col overflow-hidden border-border bg-surface md:order-none md:flex-none md:border-r transition-[width] duration-300 ease-in-out',
                 leftTab === 'design'
                   ? 'md:w-[500px] lg:w-[540px] xl:w-[580px]'
                   : 'md:w-[392px] lg:w-[410px]'
@@ -95,11 +95,22 @@ export function Editor({ doc }: { doc: ResumeDocument }) {
               <div className="flex h-12 shrink-0 items-center justify-between border-b border-border px-4">
                 <h2 className="text-sm font-semibold">{PANEL_TITLES[leftTab]}</h2>
               </div>
-              <div className="panel-scroll w-full flex-1 p-4">
-                {leftTab === 'content' && <ContentPanel doc={doc} />}
-                {leftTab === 'design' && <DesignPanel doc={doc} />}
-                {leftTab === 'templates' && <TemplateGallery doc={doc} />}
-                {leftTab === 'ats' && <AtsPanel doc={doc} />}
+              <div className="panel-scroll w-full flex-1 p-4 relative">
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.div
+                    key={leftTab}
+                    initial={{ opacity: 0, y: 4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    transition={{ duration: 0.15 }}
+                    className="w-full h-full"
+                  >
+                    {leftTab === 'content' && <ContentPanel doc={doc} />}
+                    {leftTab === 'design' && <DesignPanel doc={doc} />}
+                    {leftTab === 'templates' && <TemplateGallery doc={doc} />}
+                    {leftTab === 'ats' && <AtsPanel doc={doc} />}
+                  </motion.div>
+                </AnimatePresence>
               </div>
             </motion.aside>
           )}

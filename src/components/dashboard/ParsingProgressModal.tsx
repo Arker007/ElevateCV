@@ -48,7 +48,7 @@ export function ParsingProgressModal({ state, onClose }: ParsingProgressModalPro
 
     return {
       title: step.title,
-      description: step.description,
+      content: step.description,
       status: (isDone ? 'finish' : isCurrent ? 'process' : 'wait') as 'finish' | 'process' | 'wait',
       icon: isCurrent ? <LoadingOutlined /> : isDone ? <CheckCircleFilled className="text-primary" /> : undefined,
     }
@@ -109,7 +109,7 @@ export function ParsingProgressModal({ state, onClose }: ParsingProgressModalPro
 
             <div className="pt-2">
               <Steps
-                direction="vertical"
+                orientation="vertical"
                 size="small"
                 current={state.currentStep - 1}
                 items={stepItems}

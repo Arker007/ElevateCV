@@ -63,16 +63,22 @@ export function Slider({
 
       <div className="custom-split-slider relative h-10 w-full select-none rounded-[10px] border border-border">
         {/* Background Layer */}
-        <div className="absolute inset-0 flex rounded-[9px] overflow-hidden pointer-events-none">
+        <div className="absolute inset-0 rounded-[9px] overflow-hidden pointer-events-none bg-muted/30">
           <div
-            className="h-full flex items-center px-4 font-bold text-white bg-[#2a8af6] transition-all"
-            style={{ width: `${percentage}%` }}
+            className="absolute top-0 bottom-0 left-0 flex items-center px-4 font-bold text-white bg-primary text-xs whitespace-nowrap overflow-hidden select-none pointer-events-none"
+            style={{ 
+              width: `${percentage}%`,
+              display: percentage === 0 ? 'none' : 'flex'
+            }}
           >
             {displayLeft}
           </div>
           <div
-            className="h-full flex items-center justify-end px-4 font-bold text-black bg-[#f4f5f7] transition-all"
-            style={{ width: `${100 - percentage}%` }}
+            className="absolute top-0 bottom-0 right-0 flex items-center justify-end px-4 font-bold text-foreground text-xs whitespace-nowrap overflow-hidden select-none pointer-events-none"
+            style={{ 
+              width: `${100 - percentage}%`,
+              display: percentage === 100 ? 'none' : 'flex'
+            }}
           >
             {displayRight}
           </div>

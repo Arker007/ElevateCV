@@ -36,6 +36,17 @@ export const PageBreakPinSchema = z.object({
 })
 export type PageBreakPin = z.infer<typeof PageBreakPinSchema>
 
+export const PageNumbersSchema = z.enum([
+  'always',
+  'multi-page',
+  'never',
+  'none',
+  'bottom-center',
+  'bottom-right',
+  'bottom-split',
+])
+export type PageNumbers = z.infer<typeof PageNumbersSchema>
+
 export const PageSchema = z.object({
   format: PageFormatSchema.default('A4'),
   /** millimetres */
@@ -44,6 +55,8 @@ export const PageSchema = z.object({
   autoFit: z.boolean().default(true),
   /** user-pinned page breaks — only meaningful with autoFit off */
   breaks: z.array(PageBreakPinSchema).default([]),
+  /** page number & footer layout */
+  pageNumbers: PageNumbersSchema.optional().default('always'),
 })
 
 export const ThemeSchema = z.object({
@@ -82,7 +95,40 @@ export const TypographySchema = z.object({
   bulletStyle: z.enum(['disc', 'circle', 'square', 'dash', 'arrow', 'check', 'diamond', 'none']).default('disc'),
   /** how skill/language proficiency ratings render (dots/bars/stars meter, plain text, or hidden) */
   proficiency: z.enum(['dots', 'bars', 'stars', 'text', 'none']).default('dots'),
+  /** global date format display pattern */
+  dateFormat: z.enum(['MMM YYYY', 'MM/YYYY', 'YYYY', 'Month YYYY']).default('MMM YYYY'),
+  /** hyperlink styling system */
+  linkStyle: z.enum(['subtle', 'underline', 'colored', 'colored-underline', 'plain', 'accent', 'accent-underline']).default('subtle'),
 })
+
+export const SectionSettingsSchema = z.object({
+  showBullets: z.boolean().optional(),
+  showDates: z.boolean().optional(),
+  showLocation: z.boolean().optional(),
+  showSummary: z.boolean().optional(),
+  showKeywords: z.boolean().optional(),
+  /** per-section heading treatment (overrides the template's) */
+  headingStyle: z
+    .enum(['underline', 'rule-after', 'bar', 'boxed', 'lead-rule', 'badge', 'strike', 'plain'])
+    .optional(),
+  /** how the skills section displays its keywords (skills section only) */
+  skillsStyle: z.enum(['chips', 'tags', 'inline', 'grid']).optional(),
+  /** how the section's entries are laid out (overrides the template's flow) */
+  entryLayout: z.enum(['timeline', 'cards', 'grid', 'divided']).optional(),
+  /** how the education score (GPA) is placed: inline (default), pushed right, or a pill */
+  scoreStyle: z.enum(['inline', 'right', 'pill']).optional(),
+  /** show a monogram badge (company/institution initial) beside each entry */
+  showBadges: z.boolean().optional(),
+  /** per-section bullet marker (overrides the global typography choice) */
+  bulletStyle: z.enum(['disc', 'circle', 'square', 'dash', 'arrow', 'check', 'diamond', 'none']).optional(),
+  /** per-section proficiency meter for skills/languages (overrides typography.proficiency) */
+  meterStyle: z.enum(['dots', 'bars', 'stars', 'text', 'none']).optional(),
+  /** entry logo / letter-badge size */
+  badgeSize: z.enum(['s', 'm', 'l']).optional(),
+  /** entry logo / letter-badge shape */
+  badgeShape: z.enum(['rounded', 'circle', 'square']).optional(),
+})
+export type SectionSettings = z.infer<typeof SectionSettingsSchema>
 
 export const LayoutSchema = z.object({
   /** 1 = single column, 2 = main + sidebar, 'mix' = dynamic mixed full + split slots */
@@ -115,7 +161,21 @@ export const LayoutSchema = z.object({
   headerDetailsArrangement: z.enum(['list', 'inline', 'grid-2']).default('inline').optional(),
   /** header contact icon container style */
   headerIconStyle: z
-    .enum(['plain', 'tinted', 'filled-circle', 'filled-rounded', 'filled-square', 'outline-circle', 'outline-rounded', 'outline-square'])
+    .enum([
+      'plain',
+      'tinted',
+      'filled-circle',
+      'filled-rounded',
+      'filled-square',
+      'outline-circle',
+      'outline-rounded',
+      'outline-square',
+      'subtle',
+      'accent',
+      'muted',
+      'monochrome',
+      'brand',
+    ])
     .default('tinted')
     .optional(),
   /** name casing style */
@@ -143,40 +203,22 @@ export const LayoutSchema = z.object({
     .optional(),
   /** section heading icon style */
   sectionIconStyle: z.enum(['none', 'outline', 'filled']).default('none').optional(),
+  /** global skills section display style */
+  skillsStyle: z.enum(['chips', 'tags', 'inline', 'grid']).optional(),
+  /** global entry flow layout */
+  entryLayout: z.enum(['timeline', 'cards', 'grid', 'divided']).optional(),
+  /** global education score / GPA placement */
+  scoreStyle: z.enum(['inline', 'right', 'pill']).optional(),
+  /** show entry monogram/logo badges across entries */
+  showBadges: z.boolean().default(false).optional(),
+  /** entry badge size */
+  badgeSize: z.enum(['s', 'm', 'l']).default('m').optional(),
+  /** entry badge shape */
+  badgeShape: z.enum(['rounded', 'circle', 'square']).default('rounded').optional(),
   /** custom heading label overrides keyed by section key */
   headings: z.record(z.string()).default({}),
   /** per-section field/visibility + style overrides, keyed by section key */
-  sectionSettings: z
-    .record(
-      z.object({
-        showBullets: z.boolean().optional(),
-        showDates: z.boolean().optional(),
-        showLocation: z.boolean().optional(),
-        showSummary: z.boolean().optional(),
-        showKeywords: z.boolean().optional(),
-        /** per-section heading treatment (overrides the template's) */
-        headingStyle: z
-          .enum(['underline', 'rule-after', 'bar', 'boxed', 'lead-rule', 'badge', 'strike', 'plain'])
-          .optional(),
-        /** how the skills section displays its keywords (skills section only) */
-        skillsStyle: z.enum(['chips', 'tags', 'inline', 'grid']).optional(),
-        /** how the section's entries are laid out (overrides the template's flow) */
-        entryLayout: z.enum(['timeline', 'cards', 'grid', 'divided']).optional(),
-        /** how the education score (GPA) is placed: inline (default), pushed right, or a pill */
-        scoreStyle: z.enum(['inline', 'right', 'pill']).optional(),
-        /** show a monogram badge (company/institution initial) beside each entry */
-        showBadges: z.boolean().optional(),
-        /** per-section bullet marker (overrides the global typography choice) */
-        bulletStyle: z.enum(['disc', 'circle', 'square', 'dash', 'arrow', 'check', 'diamond', 'none']).optional(),
-        /** per-section proficiency meter for skills/languages (overrides typography.proficiency) */
-        meterStyle: z.enum(['dots', 'bars', 'stars', 'text', 'none']).optional(),
-        /** entry logo / letter-badge size */
-        badgeSize: z.enum(['s', 'm', 'l']).optional(),
-        /** entry logo / letter-badge shape */
-        badgeShape: z.enum(['rounded', 'circle', 'square']).optional(),
-      })
-    )
-    .default({}),
+  sectionSettings: z.record(SectionSettingsSchema).default({}),
   /** vertical rhythm between sections in pt */
   sectionGap: z.number().min(4).max(40).default(9),
   /** vertical gap between items within a section in pt */
@@ -193,12 +235,58 @@ export const LayoutSchema = z.object({
   photoSize: z.enum(['s', 'm', 'l']).default('m'),
 })
 
+export const LinkTextStyleSchema = z.enum([
+  'plain',
+  'underline',
+  'accent',
+  'accent-underline',
+  'subtle',
+  'colored',
+  'colored-underline',
+])
+export type LinkTextStyle = z.infer<typeof LinkTextStyleSchema>
+
+export const LinkDisplaySchema = z.enum(['auto', 'full', 'domain-username', 'custom'])
+export type LinkDisplay = z.infer<typeof LinkDisplaySchema>
+
+export const LinkIconStyleSchema = z.enum([
+  'subtle',
+  'accent',
+  'muted',
+  'monochrome',
+  'brand',
+  'tinted',
+])
+export type LinkIconStyle = z.infer<typeof LinkIconStyleSchema>
+
+export const LinkIconSizeSchema = z.enum(['small', 'medium', 'large'])
+export type LinkIconSize = z.infer<typeof LinkIconSizeSchema>
+
+export const LinkIconSpacingSchema = z.enum(['tight', 'normal', 'relaxed'])
+export type LinkIconSpacing = z.infer<typeof LinkIconSpacingSchema>
+
+export const LongUrlBehaviorSchema = z.enum(['auto', 'wrap', 'truncate', 'domain-only'])
+export type LongUrlBehavior = z.infer<typeof LongUrlBehaviorSchema>
+
+export const LinksSchema = z.object({
+  textStyle: LinkTextStyleSchema.default('plain'),
+  display: LinkDisplaySchema.default('auto'),
+  showIcons: z.boolean().default(true),
+  iconStyle: LinkIconStyleSchema.default('subtle'),
+  iconSize: LinkIconSizeSchema.default('small'),
+  iconSpacing: LinkIconSpacingSchema.default('normal'),
+  pdfHyperlinks: z.boolean().default(true),
+  longUrlBehavior: LongUrlBehaviorSchema.default('auto'),
+})
+export type LinksSettings = z.infer<typeof LinksSchema>
+
 export const MetadataSchema = z.object({
   template: z.string().default('modern'),
   page: PageSchema.default({}),
   theme: ThemeSchema.default({}),
   typography: TypographySchema.default({}),
   layout: LayoutSchema.default({}),
+  links: LinksSchema.default({}),
 })
 
 export type Page = z.infer<typeof PageSchema>
@@ -206,6 +294,41 @@ export type Theme = z.infer<typeof ThemeSchema>
 export type Typography = z.infer<typeof TypographySchema>
 export type Layout = z.infer<typeof LayoutSchema>
 export type Metadata = z.infer<typeof MetadataSchema>
+
+export function getLinksSettings(metadata?: Partial<Metadata>): LinksSettings {
+  if (!metadata) return LinksSchema.parse({})
+  const links = metadata.links ? LinksSchema.parse(metadata.links) : LinksSchema.parse({})
+
+  let textStyle = links.textStyle
+  if ((!metadata.links || !metadata.links.textStyle) && metadata.typography?.linkStyle) {
+    const legacy = metadata.typography.linkStyle
+    if (legacy === 'subtle') textStyle = 'plain'
+    else if (legacy === 'colored') textStyle = 'accent'
+    else if (legacy === 'colored-underline') textStyle = 'accent-underline'
+    else textStyle = legacy as LinkTextStyle
+  }
+
+  let showIcons = links.showIcons
+  if ((!metadata.links || metadata.links.showIcons === undefined) && metadata.layout?.icons !== undefined) {
+    showIcons = metadata.layout.icons
+  }
+
+  let iconStyle = links.iconStyle
+  if ((!metadata.links || !metadata.links.iconStyle) && metadata.layout?.headerIconStyle) {
+    const legacy = metadata.layout.headerIconStyle
+    if (legacy === 'tinted') iconStyle = 'subtle'
+    else if (['subtle', 'accent', 'muted', 'monochrome', 'brand'].includes(legacy)) {
+      iconStyle = legacy as LinkIconStyle
+    }
+  }
+
+  return {
+    ...links,
+    textStyle,
+    showIcons,
+    iconStyle,
+  }
+}
 
 /** Page pixel dimensions at 96dpi (CSS px). 1mm = 96/25.4 px. */
 export const MM_TO_PX = 96 / 25.4

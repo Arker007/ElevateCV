@@ -1,3 +1,5 @@
+import type { PageNumbers } from '@/core/types/metadata'
+
 /**
  * Paginated WYSIWYG preview overlay (native-multipage-pdf plan, task 5).
  *
@@ -45,6 +47,7 @@ export function PageChromeOverlay({
   badgeTops,
   pageCount,
   variant = 'band',
+  pageNumbers = 'always',
 }: {
   /** Edit-space separator positions ResumePreview.tsx could confidently
    *  place — may have FEWER entries than `pageCount - 1` when some cuts
@@ -64,8 +67,13 @@ export function PageChromeOverlay({
    *  cuts (user report — chips/bullets hidden behind the 18px band); the
    *  hairline marks the boundary without hiding anything. */
   variant?: 'band' | 'hairline'
+  /** Page numbers display rule: 'always' | 'multi-page' | 'never' | 'none' | etc */
+  pageNumbers?: PageNumbers
 }) {
   if (pageCount <= 1) return null
+
+  const isOff = pageNumbers === 'never' || pageNumbers === 'none'
+  const showBadges = !isOff && (pageNumbers === 'always' || (pageNumbers === 'multi-page' && pageCount > 1) || pageNumbers === 'bottom-center' || pageNumbers === 'bottom-right' || pageNumbers === 'bottom-split')
 
   return (
     <>
@@ -113,19 +121,20 @@ export function PageChromeOverlay({
 
       {/* "Page k / N" chip, top-right of every page region (incl. page 1) --
           always pageCount of these regardless of how many separators drew. */}
-      {badgeTops.map((top, i) => (
-        <div
-          key={`badge-${i}`}
-          className="pointer-events-none absolute right-2.5 rounded-full border border-border bg-surface/90 px-2 py-0.5 text-[10px] font-medium text-muted-foreground shadow-soft backdrop-blur-sm"
-          style={{ top: top + 10 }}
-          data-page-chrome="badge"
-          data-page-index={i + 1}
-          data-page-count={pageCount}
-          aria-hidden
-        >
-          Page {i + 1} / {pageCount}
-        </div>
-      ))}
+      {showBadges &&
+        badgeTops.map((top, i) => (
+          <div
+            key={`badge-${i}`}
+            className="pointer-events-none absolute right-2.5 rounded-full border border-border bg-surface/90 px-2 py-0.5 text-[10px] font-medium text-muted-foreground shadow-soft backdrop-blur-sm"
+            style={{ top: top + 10 }}
+            data-page-chrome="badge"
+            data-page-index={i + 1}
+            data-page-count={pageCount}
+            aria-hidden
+          >
+            Page {i + 1} / {pageCount}
+          </div>
+        ))}
     </>
   )
 }

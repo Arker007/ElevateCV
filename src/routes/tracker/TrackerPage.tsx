@@ -117,18 +117,19 @@ export function TrackerPage() {
           </div>
           <Link
             to="/app"
-            className="flex items-center gap-3 rounded-lg px-3.5 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground"
+            className="flex items-center gap-3 rounded-lg px-3.5 py-2.5 text-sm font-medium !text-muted-foreground transition-colors hover:bg-muted/70 hover:!text-foreground"
           >
             <ArrowLeftOutlined className="h-4 w-4" />
             <span>Back to Resumes</span>
           </Link>
           <Link
             to="/tracker"
-            className="flex items-center gap-3 rounded-lg bg-primary/10 px-3.5 py-2.5 text-sm font-medium text-primary shadow-xs transition-colors"
+            className="flex items-center gap-3 rounded-lg px-3.5 py-2.5 text-sm font-medium shadow-xs transition-colors"
+            style={{ backgroundColor: '#2563eb', color: '#ffffff' }}
           >
             <KanbanSquare className="h-4 w-4" />
             <span className="flex-1">Job Tracker</span>
-            <Badge count={apps.length} overflowCount={99} style={{ backgroundColor: 'var(--primary, #2563eb)' }} />
+            <Badge count={apps.length} overflowCount={99} style={{ backgroundColor: '#ffffff', color: '#2563eb' }} />
           </Link>
         </nav>
         <div className="border-t border-border p-4 flex items-center justify-between">

@@ -75,9 +75,12 @@ export function AntThemeProvider({ children }: { children: React.ReactNode }) {
           },
           Segmented: {
             borderRadius: 8,
+            borderRadiusSM: 6,
             trackBg: isDark ? '#141419' : '#f1f2f6',
             itemSelectedBg: '#2563eb',
             itemSelectedColor: '#ffffff',
+            itemHoverBg: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.04)',
+            trackPadding: 2,
           },
           Modal: {
             borderRadiusLG: 16,

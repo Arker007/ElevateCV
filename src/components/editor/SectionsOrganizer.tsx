@@ -12,8 +12,13 @@ import {
   Check,
   List,
   Paintbrush,
-  type LucideIcon,
+  Sparkles,
+  LayoutGrid,
+  Columns,
+  Search,
 } from 'lucide-react'
+import { Button, Tag, Tooltip, Dropdown, Segmented, Slider } from 'antd'
+import type { MenuProps } from 'antd'
 import type { ResumeDocument } from '@/core/types/document'
 import { useResumeStore } from '@/core/store/useResumeStore'
 import { uid, cn } from '@/shared/utils'
@@ -23,7 +28,6 @@ import { SectionBoard } from './SectionBoard'
 import { SectionItemsEditor } from './SectionItemEditors'
 import { SectionGallery } from './SectionGallery'
 import { SectionCustomizationPanel } from '@/templates/_shared/SectionGear'
-import { Slider } from '@/shared/ui'
 
 const iconFor = sectionIconFor
 
@@ -35,6 +39,13 @@ function countItems(doc: ResumeDocument, key: string): number {
   }
   return ((doc.content as unknown as Record<string, unknown[]>)[key] ?? []).length
 }
+
+const POPULAR_QUICK_SECTIONS = [
+  { id: 'projects', label: 'Projects' },
+  { id: 'certificates', label: 'Certificates' },
+  { id: 'skills', label: 'Skills' },
+  { id: 'languages', label: 'Languages' },
+]
 
 export function SectionsOrganizer({ doc }: { doc: ResumeDocument }) {
   const updateMetadata = useResumeStore((s) => s.updateMetadata)
@@ -55,12 +66,14 @@ export function SectionsOrganizer({ doc }: { doc: ResumeDocument }) {
       m.layout.main = main
       m.layout.aside = twoCol ? aside : []
     })
+
   const toggleHidden = (key: string) =>
     updateMetadata((m) => {
       const set = new Set(m.layout.hidden)
       set.has(key) ? set.delete(key) : set.add(key)
       m.layout.hidden = [...set]
     })
+
   const moveColumn = (key: string) =>
     updateMetadata((m) => {
       const inMain = m.layout.main.includes(key)
@@ -69,6 +82,7 @@ export function SectionsOrganizer({ doc }: { doc: ResumeDocument }) {
       m.layout[from] = m.layout[from].filter((k) => k !== key)
       m.layout[to] = [...m.layout[to], key]
     })
+
   const removeSection = (key: string) => {
     if (key.startsWith('custom-')) {
       const id = key.slice('custom-'.length)
@@ -77,16 +91,13 @@ export function SectionsOrganizer({ doc }: { doc: ResumeDocument }) {
         strip(d.metadata.layout, key)
       })
     } else {
-      // Standard sections auto-populate back into the layout whenever they're
-      // absent but have content (that's how new sections reach old docs) — so
-      // "removed" must land in `hidden`, or the section reappears on the very
-      // next render. It leaves the board and returns via "Add a section".
       updateMetadata((m) => {
         strip(m.layout, key)
         m.layout.hidden.push(key)
       })
     }
   }
+
   const renameSection = (key: string, label: string) => {
     if (key.startsWith('custom-')) {
       const id = key.slice('custom-'.length)
@@ -101,6 +112,7 @@ export function SectionsOrganizer({ doc }: { doc: ResumeDocument }) {
       })
     }
   }
+
   const addStandard = (key: string, customLabel?: string) => {
     updateMetadata((m) => {
       if (!m.layout.main.includes(key) && !m.layout.aside.includes(key)) m.layout.main.push(key)
@@ -113,6 +125,7 @@ export function SectionsOrganizer({ doc }: { doc: ResumeDocument }) {
     setExpanded((prev) => new Set(prev).add(key))
     setAddOpen(false)
   }
+
   const addCustom = (name?: string) => {
     const id = uid()
     updateDoc((d) => {
@@ -124,11 +137,14 @@ export function SectionsOrganizer({ doc }: { doc: ResumeDocument }) {
   }
 
   const allVisibleKeys = [...effectiveMain, ...effectiveAside]
+  const available = BODY_SECTION_KEYS.filter(
+    (k) => !effectiveMain.includes(k) && !effectiveAside.includes(k)
+  )
 
-  const expandAll = () => setExpanded(new Set(allVisibleKeys))
-  const collapseAll = () => setExpanded(new Set())
-
-  const renderCard = (key: string, handle: { attributes: Record<string, unknown>; listeners: Record<string, unknown> | undefined }) => (
+  const renderCard = (
+    key: string,
+    handle: { attributes: Record<string, unknown>; listeners: Record<string, unknown> | undefined }
+  ) => (
     <SectionCard
       doc={doc}
       sectionKey={key}
@@ -151,27 +167,72 @@ export function SectionsOrganizer({ doc }: { doc: ResumeDocument }) {
     />
   )
 
-  const available = BODY_SECTION_KEYS.filter((k) => !effectiveMain.includes(k) && !effectiveAside.includes(k))
+  const allExpanded =
+    allVisibleKeys.length > 0 && allVisibleKeys.every((k) => expanded.has(k))
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-end gap-2 text-[11px] text-muted-foreground">
-        <button
-          type="button"
-          onClick={expandAll}
-          className="hover:text-foreground hover:underline transition-colors cursor-pointer"
-        >
-          Expand all
-        </button>
-        <span>•</span>
-        <button
-          type="button"
-          onClick={collapseAll}
-          className="hover:text-foreground hover:underline transition-colors cursor-pointer"
-        >
-          Collapse all
-        </button>
+    <div className="space-y-3.5">
+      {/* Top Header Toolbar */}
+      <div className="flex items-center justify-between gap-2 px-1">
+        <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
+          <Columns className="w-3.5 h-3.5 text-primary" />
+          <span>Resume Sections ({allVisibleKeys.length})</span>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <Button
+            type="link"
+            size="small"
+            onClick={() => {
+              if (allExpanded) {
+                setExpanded(new Set())
+              } else {
+                setExpanded(new Set(allVisibleKeys))
+              }
+            }}
+            className="text-[11px] p-0 h-auto cursor-pointer"
+          >
+            {allExpanded ? 'Collapse All' : 'Expand All'}
+          </Button>
+        </div>
       </div>
+
+      {/* Quick Add Strip for Common Sections */}
+      <div className="flex flex-wrap items-center gap-1.5 p-2 rounded-xl border border-border/80 bg-muted/20">
+        <span className="text-[10px] font-semibold text-muted-foreground uppercase mr-1">
+          Quick Add:
+        </span>
+        {POPULAR_QUICK_SECTIONS.map((sec) => {
+          const isAdded = !available.includes(sec.id)
+          return (
+            <Button
+              key={sec.id}
+              size="small"
+              disabled={isAdded}
+              onClick={() => addStandard(sec.id)}
+              className={cn(
+                'text-[11px] h-6 px-2 rounded-md font-medium cursor-pointer transition-all',
+                isAdded
+                  ? 'opacity-40 cursor-default bg-transparent border-transparent'
+                  : 'bg-surface hover:border-primary hover:text-primary shadow-2xs'
+              )}
+            >
+              <Plus className="w-3 h-3 text-primary mr-0.5" />
+              {sec.label}
+            </Button>
+          )
+        })}
+        <Button
+          size="small"
+          type="primary"
+          onClick={() => setAddOpen(true)}
+          className="text-[11px] h-6 px-2.5 rounded-md font-medium ml-auto cursor-pointer shadow-2xs"
+        >
+          + More Sections
+        </Button>
+      </div>
+
+      {/* Section Reorder Board */}
       <SectionBoard
         main={effectiveMain}
         aside={effectiveAside}
@@ -179,14 +240,72 @@ export function SectionsOrganizer({ doc }: { doc: ResumeDocument }) {
         onChange={setColumns}
         renderCard={renderCard}
       />
+
       {twoCol && (
-        <p className="text-[11px] text-muted-foreground/80">Drag a section across columns to move it between the main flow and the sidebar.</p>
+        <p className="text-[11px] text-muted-foreground/80 italic px-1">
+          💡 Tip: Drag sections across columns to move them between main content and sidebar.
+        </p>
       )}
 
-      <button className="btn-outline btn-sm w-full border-dashed" onClick={() => setAddOpen(true)}>
-        <Plus className="h-4 w-4" /> Add section
-      </button>
+      {/* 2-Column Width Distribution Slider */}
+      <div className="rounded-xl border border-border/80 bg-surface/80 p-3 space-y-2 shadow-2xs">
+        <div className="flex items-center justify-between text-xs font-medium text-foreground">
+          <span className="flex items-center gap-1.5">
+            <LayoutGrid className="w-3.5 h-3.5 text-primary" />
+            2-Column Width Ratio
+          </span>
+          <span className="text-[11px] font-mono text-muted-foreground">
+            {layout.sidebar === 'left'
+              ? `${Math.round((layout.sidebarWidth ?? 0.5) * 100)}% / ${100 - Math.round((layout.sidebarWidth ?? 0.5) * 100)}%`
+              : `${100 - Math.round((layout.sidebarWidth ?? 0.5) * 100)}% / ${Math.round((layout.sidebarWidth ?? 0.5) * 100)}%`}
+          </span>
+        </div>
 
+        <Slider
+          value={Math.round((layout.sidebarWidth ?? 0.5) * 100)}
+          min={20}
+          max={80}
+          step={1}
+          onChange={(val) => {
+            updateMetadata((m) => {
+              m.layout.sidebarWidth = val / 100
+              m.layout.leftWidthPercent = layout.sidebar === 'left' ? val : 100 - val
+              m.layout.rightWidthPercent = layout.sidebar === 'left' ? 100 - val : val
+              if (m.layout.columns === 1) {
+                m.layout.columns = 2
+              }
+            })
+          }}
+          className="my-1.5"
+        />
+
+        <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+          <span>
+            Left:{' '}
+            <strong className="text-foreground">
+              {layout.sidebar === 'left'
+                ? `${Math.round((layout.sidebarWidth ?? 0.5) * 100)}% (Sidebar)`
+                : `${100 - Math.round((layout.sidebarWidth ?? 0.5) * 100)}% (Main)`}
+            </strong>
+          </span>
+          <span>
+            Right:{' '}
+            <strong className="text-foreground">
+              {layout.sidebar === 'left'
+                ? `${100 - Math.round((layout.sidebarWidth ?? 0.5) * 100)}% (Main)`
+                : `${Math.round((layout.sidebarWidth ?? 0.5) * 100)}% (Sidebar)`}
+            </strong>
+          </span>
+        </div>
+
+        {!twoCol && (
+          <p className="text-[10px] text-amber-600 dark:text-amber-400 font-medium pt-0.5">
+            * Adjusting this slider enables 2-column layout mode.
+          </p>
+        )}
+      </div>
+
+      {/* Section Gallery Modal */}
       {addOpen && (
         <SectionGallery
           doc={doc}
@@ -196,49 +315,6 @@ export function SectionsOrganizer({ doc }: { doc: ResumeDocument }) {
           onClose={() => setAddOpen(false)}
         />
       )}
-
-      {/* 2-Column Width Distribution Slider below Add Section */}
-      <div className="mt-3.5 rounded-xl border border-border/80 bg-surface/80 p-3 space-y-2 shadow-2xs">
-        <Slider
-          label="2-Column Width Distribution"
-          value={Math.round((layout.sidebarWidth ?? 0.5) * 100)}
-          min={20}
-          max={80}
-          step={1}
-          unit="%"
-          defaultValue={50}
-          format={(val) => {
-            const sideP = val
-            const mainP = 100 - val
-            const leftP = layout.sidebar === 'left' ? sideP : mainP
-            const rightP = layout.sidebar === 'left' ? mainP : sideP
-            return `${leftP}% / ${rightP}%`
-          }}
-          onChange={(val) => {
-            updateMetadata((m) => {
-              m.layout.sidebarWidth = val / 100
-              m.layout.leftWidthPercent = layout.sidebar === 'left' ? val : (100 - val)
-              m.layout.rightWidthPercent = layout.sidebar === 'left' ? (100 - val) : val
-              if (m.layout.columns === 1) {
-                m.layout.columns = 2
-              }
-            })
-          }}
-        />
-        <div className="flex items-center justify-between text-[11px] text-muted-foreground pt-0.5">
-          <span>
-            Left: <strong className="text-foreground">{layout.sidebar === 'left' ? `${Math.round((layout.sidebarWidth ?? 0.5) * 100)}% (Sidebar)` : `${100 - Math.round((layout.sidebarWidth ?? 0.5) * 100)}% (Main)`}</strong>
-          </span>
-          <span>
-            Right: <strong className="text-foreground">{layout.sidebar === 'left' ? `${100 - Math.round((layout.sidebarWidth ?? 0.5) * 100)}% (Main)` : `${Math.round((layout.sidebarWidth ?? 0.5) * 100)}% (Sidebar)`}</strong>
-          </span>
-        </div>
-        {!twoCol && (
-          <p className="text-[10px] text-amber-600 dark:text-amber-400 font-medium pt-0.5">
-            * Adjusting this slider enables 2-column layout mode.
-          </p>
-        )}
-      </div>
     </div>
   )
 }
@@ -277,32 +353,69 @@ function SectionCard({
 }) {
   const updateMetadata = useResumeStore((s) => s.updateMetadata)
   const [subTab, setSubTab] = useState<'content' | 'design'>('content')
-  const [menu, setMenu] = useState(false)
-  const [menuPos, setMenuPos] = useState({ top: 0, left: 0 })
   const [renaming, setRenaming] = useState(false)
   const Icon = iconFor(sectionKey)
   const label = sectionLabel(sectionKey, doc)
   const count = countItems(doc, sectionKey)
   const isCustom = sectionKey.startsWith('custom-')
 
+  const menuItems: MenuProps['items'] = [
+    {
+      key: 'rename',
+      label: 'Rename Section',
+      icon: <Check className="h-3.5 w-3.5" />,
+      onClick: () => setRenaming(true),
+    },
+    ...(twoCol
+      ? [
+          {
+            key: 'move',
+            label: 'Switch Column',
+            icon: <ArrowLeftRight className="h-3.5 w-3.5" />,
+            onClick: onMove,
+          },
+        ]
+      : []),
+    {
+      type: 'divider',
+    },
+    {
+      key: 'remove',
+      label: isCustom ? 'Delete Section' : 'Remove from Resume',
+      icon: <Trash2 className="h-3.5 w-3.5" />,
+      danger: true,
+      onClick: onRemove,
+    },
+  ]
+
   return (
-    <div className={cn('rounded-lg border bg-surface', hidden ? 'border-dashed border-border opacity-60' : 'border-border', open && 'shadow-soft')}>
-      <div className="flex items-center gap-1 px-1.5 py-1.5">
+    <div
+      className={cn(
+        'rounded-xl border bg-surface transition-all duration-150',
+        hidden ? 'border-dashed border-border opacity-60' : 'border-border/80',
+        open && 'shadow-sm border-primary/40 ring-1 ring-primary/20'
+      )}
+    >
+      <div className="flex items-center gap-1.5 px-2 py-2">
         <button
           type="button"
-          className="cursor-grab text-muted-foreground/50 hover:text-muted-foreground active:cursor-grabbing"
+          className="cursor-grab text-muted-foreground/40 hover:text-foreground active:cursor-grabbing p-1 transition-colors"
           {...handle.attributes}
           {...handle.listeners}
           aria-label="Drag to reorder"
         >
           <GripVertical className="h-4 w-4" />
         </button>
-        <Icon className="h-4 w-4 shrink-0 text-muted-foreground" />
+
+        <div className="flex items-center justify-center w-6 h-6 rounded-md bg-muted/50 text-primary shrink-0">
+          <Icon className="h-3.5 w-3.5" />
+        </div>
+
         {renaming ? (
           <input
             autoFocus
             defaultValue={label}
-            className="h-7 flex-1 rounded border border-input bg-surface px-2 text-sm"
+            className="h-7 flex-1 rounded border border-primary bg-surface px-2 text-xs font-medium text-foreground outline-hidden"
             onBlur={(e) => {
               onRename(e.target.value)
               setRenaming(false)
@@ -312,88 +425,93 @@ function SectionCard({
             }}
           />
         ) : (
-          <button type="button" className="flex min-w-0 flex-1 items-center gap-2 rounded px-1 py-1 text-left hover:bg-muted/50" onClick={onToggle}>
-            <span className="truncate text-sm font-medium">{label}</span>
-            {count > 0 && <span className="rounded-full bg-muted px-1.5 text-[10px] text-muted-foreground">{count}</span>}
-          </button>
-        )}
-        <button type="button" className="btn-icon h-7 w-7" onClick={onHide} title={hidden ? 'Show section' : 'Hide section'}>
-          {hidden ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-        </button>
-        <div className="relative">
           <button
             type="button"
-            className="btn-icon h-7 w-7"
-            onClick={(e) => {
-              const r = (e.currentTarget as HTMLElement).getBoundingClientRect()
-              setMenuPos({ top: r.bottom + 4, left: Math.max(8, Math.min(r.right - 160, window.innerWidth - 168)) })
-              setMenu((m) => !m)
-            }}
+            className="flex min-w-0 flex-1 items-center gap-2 rounded px-1.5 py-1 text-left hover:bg-muted/40 cursor-pointer"
+            onClick={onToggle}
+          >
+            <span className="truncate text-xs font-semibold text-foreground">{label}</span>
+            {count > 0 && (
+              <Tag className="m-0 border-none bg-muted text-muted-foreground text-[10px] px-1.5 py-0 rounded font-medium">
+                {count}
+              </Tag>
+            )}
+          </button>
+        )}
+
+        {twoCol && (
+          <Tooltip title="Switch Column">
+            <button
+              type="button"
+              className="p-1 rounded text-muted-foreground/60 hover:text-primary hover:bg-muted/50 transition cursor-pointer"
+              onClick={onMove}
+            >
+              <ArrowLeftRight className="h-3.5 w-3.5" />
+            </button>
+          </Tooltip>
+        )}
+
+        <Tooltip title={hidden ? 'Show Section' : 'Hide Section'}>
+          <button
+            type="button"
+            className="p-1 rounded text-muted-foreground/60 hover:text-foreground hover:bg-muted/50 transition cursor-pointer"
+            onClick={onHide}
+          >
+            {hidden ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+          </button>
+        </Tooltip>
+
+        <Dropdown menu={{ items: menuItems }} trigger={['click']} placement="bottomRight">
+          <button
+            type="button"
+            className="p-1 rounded text-muted-foreground/60 hover:text-foreground hover:bg-muted/50 transition cursor-pointer"
             aria-label="Section options"
           >
-            <MoreHorizontal className="h-4 w-4" />
+            <MoreHorizontal className="h-3.5 w-3.5" />
           </button>
-          {/* Portaled to <body>: inside a sortable row the menu is trapped in the
-              row's stacking context — sibling rows paint over it and its backdrop
-              can't cover the other rows' buttons (menus could stack/overlap). */}
-          {menu &&
-            createPortal(
-              <>
-                <div className="fixed inset-0 z-[60]" onClick={() => setMenu(false)} />
-                <div className="card fixed z-[61] w-40 overflow-hidden p-1 shadow-float" style={{ top: menuPos.top, left: menuPos.left }}>
-                  <button className="btn-ghost w-full justify-start" onClick={() => { setRenaming(true); setMenu(false) }}>
-                    <Check className="h-4 w-4" /> Rename
-                  </button>
-                  {twoCol && (
-                    <button className="btn-ghost w-full justify-start" onClick={() => { onMove(); setMenu(false) }}>
-                      <ArrowLeftRight className="h-4 w-4" /> Switch column
-                    </button>
-                  )}
-                  <button className="btn-ghost w-full justify-start text-danger hover:bg-danger/10" onClick={() => { onRemove(); setMenu(false) }}>
-                    <Trash2 className="h-4 w-4" /> {isCustom ? 'Delete' : 'Remove'}
-                  </button>
-                </div>
-              </>,
-              document.body,
-            )}
-        </div>
-        <button type="button" className="btn-icon h-7 w-7" onClick={onToggle} aria-label={open ? 'Collapse' : 'Expand'}>
-          <ChevronDown className={cn('h-4 w-4 transition-transform', open && 'rotate-180')} />
+        </Dropdown>
+
+        <button
+          type="button"
+          className="p-1 rounded text-muted-foreground/60 hover:text-foreground hover:bg-muted/50 transition cursor-pointer"
+          onClick={onToggle}
+          aria-label={open ? 'Collapse' : 'Expand'}
+        >
+          <ChevronDown className={cn('h-3.5 w-3.5 transition-transform', open && 'rotate-180')} />
         </button>
       </div>
+
       {open && (
-        <div className="border-t border-border p-3 space-y-3">
-          <div className="flex items-center gap-1 rounded-lg bg-muted/60 p-1 text-xs">
-            <button
-              type="button"
-              onClick={() => setSubTab('content')}
-              className={cn(
-                'flex flex-1 items-center justify-center gap-1.5 rounded-md px-2.5 py-1.5 font-medium transition cursor-pointer',
-                subTab === 'content'
-                  ? 'bg-surface text-foreground shadow-xs'
-                  : 'text-muted-foreground hover:text-foreground'
-              )}
-            >
-              <List className="h-3.5 w-3.5" /> Content
-            </button>
-            <button
-              type="button"
-              onClick={() => setSubTab('design')}
-              className={cn(
-                'flex flex-1 items-center justify-center gap-1.5 rounded-md px-2.5 py-1.5 font-medium transition cursor-pointer',
-                subTab === 'design'
-                  ? 'bg-surface text-foreground shadow-xs text-primary'
-                  : 'text-muted-foreground hover:text-foreground'
-              )}
-            >
-              <Paintbrush className="h-3.5 w-3.5" /> Design &amp; Style
-            </button>
-          </div>
+        <div className="border-t border-border p-3 space-y-3 bg-surface/50">
+          <Segmented
+            block
+            size="small"
+            value={subTab}
+            onChange={(val) => setSubTab(val as 'content' | 'design')}
+            options={[
+              {
+                value: 'content',
+                label: (
+                  <span className="inline-flex items-center justify-center gap-1.5 text-xs font-medium">
+                    <List className="h-3.5 w-3.5" /> Content Items
+                  </span>
+                ),
+              },
+              {
+                value: 'design',
+                label: (
+                  <span className="inline-flex items-center justify-center gap-1.5 text-xs font-medium">
+                    <Paintbrush className="h-3.5 w-3.5" /> Style &amp; Layout
+                  </span>
+                ),
+              },
+            ]}
+          />
 
           {subTab === 'content' ? (
             <SectionItemsEditor doc={doc} sectionKey={sectionKey} />
           ) : (
-            <div className="rounded-lg border border-border/80 bg-surface/60 p-2.5">
+            <div className="rounded-lg border border-border/80 bg-surface/80 p-2.5">
               <SectionCustomizationPanel sectionKey={sectionKey} doc={doc} editMeta={updateMetadata} />
             </div>
           )}

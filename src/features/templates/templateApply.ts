@@ -12,10 +12,10 @@ import { sectionHasContent } from '@/core/sections'
 export function adaptSectionsToColumns(
   curMain: string[],
   curAside: string[],
-  defaults: { columns: number; main: string[]; aside: string[] },
+  defaults: { columns: number | string; main: string[]; aside: string[] },
   content?: ResumeContent
 ): { main: string[]; aside: string[] } {
-  const targetCols = defaults.columns
+  const targetCols = defaults.columns === 2 || defaults.columns === 'TWO_COLUMN' ? 2 : 1
   const userActiveSet = new Set([...curMain, ...curAside])
 
   // A section is active if it was already in the user's layout or has real content

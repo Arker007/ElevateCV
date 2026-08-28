@@ -9,10 +9,12 @@ import { lazy, Suspense, useEffect, useRef, useState, type ReactNode, type Focus
 import { createPortal } from 'react-dom'
 import { Trash2 } from 'lucide-react'
 import type { ResumeDocument } from '@/core/types/document'
+import { getLinksSettings } from '@/core/types/metadata'
 import type { TemplateConfig } from '@/core/types/template'
 import { formatDateRange, formatDate, htmlToText, safeHref } from '@/shared/utils'
 import { pushNewItem, removeItem, sectionHasContent, entryBadgeOn, ADD_LABEL } from '@/core/sections'
 import { Chips, Dots, LevelBar, Stars, RichText, prettyUrl } from './atoms'
+import { formatLinkDisplay } from './linkUtils'
 import { Ed, type EditFn } from './Editable'
 import { CanvasDate } from './CanvasDate'
 import { usePopoverA11y } from './popoverA11y'
@@ -41,16 +43,16 @@ const show = (v?: boolean) => v !== false
 
 type Apply = (c: ResumeDocument['content'], v: string) => void
 /** A date range that's click-to-edit on the canvas (and plain text in print). */
-function rangeDate(edit: EditFn | undefined, visible: boolean, start: string, end: string, applyStart: Apply, applyEnd: Apply): ReactNode {
+function rangeDate(edit: EditFn | undefined, visible: boolean, start: string, end: string, applyStart: Apply, applyEnd: Apply, dateFormat?: 'MMM YYYY' | 'MM/YYYY' | 'YYYY' | 'Month YYYY'): ReactNode {
   if (!visible) return undefined
-  if (!edit) return formatDateRange(start, end) || undefined
-  return <CanvasDate edit={edit} range start={start} end={end} applyStart={applyStart} applyEnd={applyEnd} />
+  if (!edit) return formatDateRange(start, end, { format: dateFormat }) || undefined
+  return <CanvasDate edit={edit} range start={start} end={end} dateFormat={dateFormat} applyStart={applyStart} applyEnd={applyEnd} />
 }
 /** A single date that's click-to-edit on the canvas. */
-function singleDate(edit: EditFn | undefined, visible: boolean, date: string, applyDate: Apply): ReactNode {
+function singleDate(edit: EditFn | undefined, visible: boolean, date: string, applyDate: Apply, dateFormat?: 'MMM YYYY' | 'MM/YYYY' | 'YYYY' | 'Month YYYY'): ReactNode {
   if (!visible) return undefined
-  if (!edit) return date ? formatDate(date) : undefined
-  return <CanvasDate edit={edit} start={date} applyStart={applyDate} />
+  if (!edit) return date ? formatDate(date, { format: dateFormat }) : undefined
+  return <CanvasDate edit={edit} start={date} dateFormat={dateFormat} applyStart={applyDate} />
 }
 
 type ProfStyle = 'dots' | 'bars' | 'stars' | 'text' | 'none'
@@ -439,7 +441,7 @@ function Work({ doc, edit, opts }: { doc: ResumeDocument; edit?: EditFn; opts?: 
             edit={edit}
             setLogo={(c, v) => { c.work[i].logo = v }}
             title={<Ed edit={edit} value={w.position} apply={(c, v) => { c.work[i].position = v }} placeholder="Job title — e.g. Product Manager" />}
-            date={rangeDate(edit, show(opts?.showDates), w.startDate, w.endDate, (c, v) => { c.work[i].startDate = v }, (c, v) => { c.work[i].endDate = v })}
+            date={rangeDate(edit, show(opts?.showDates), w.startDate, w.endDate, (c, v) => { c.work[i].startDate = v }, (c, v) => { c.work[i].endDate = v }, doc.metadata.typography.dateFormat)}
           />
           <div className="rm-item-sub">
             <Ed edit={edit} value={w.name} apply={(c, v) => { c.work[i].name = v }} className="rm-item-org" placeholder="Company — e.g. Acme Corp" />
@@ -496,7 +498,7 @@ function Education({ doc, edit, opts }: { doc: ResumeDocument; edit?: EditFn; op
                   title
                 )
               }
-              date={rangeDate(edit, show(opts?.showDates), e.startDate, e.endDate, (c, v) => { c.education[i].startDate = v }, (c, v) => { c.education[i].endDate = v })}
+              date={rangeDate(edit, show(opts?.showDates), e.startDate, e.endDate, (c, v) => { c.education[i].startDate = v }, (c, v) => { c.education[i].endDate = v }, doc.metadata.typography.dateFormat)}
             />
             <div className="rm-item-sub">
               <Ed edit={edit} value={e.institution} apply={(c, v) => { c.education[i].institution = v }} className="rm-item-org" placeholder="School — e.g. State University" />
@@ -514,23 +516,31 @@ function Education({ doc, edit, opts }: { doc: ResumeDocument; edit?: EditFn; op
 }
 
 function Projects({ doc, edit, opts }: { doc: ResumeDocument; edit?: EditFn; opts?: SecOpts }) {
+  const linksSettings = getLinksSettings(doc.metadata)
   return (
     <>
       {doc.content.projects.map((p, i) => {
         if (!edit && !anyText(p.name, p.description, p.highlights)) return null
+        const href = linksSettings.pdfHyperlinks ? safeHref(p.url) : undefined
+        const linkText = formatLinkDisplay({
+          url: p.url,
+          label: p.name,
+          display: linksSettings.display,
+          longUrlBehavior: linksSettings.longUrlBehavior,
+        })
         return (
         <article className={`rm-item rm-keep${markClass(undefined, opts?.showBadges ? badgeLetter(p.name) : undefined)}`} key={p.id} data-item-id={p.id}>
           <ItemHead
             badge={opts?.showBadges ? badgeLetter(p.name) : undefined}
-            title={edit ? <Ed edit={edit} value={p.name} apply={(c, v) => { c.projects[i].name = v }} placeholder="Project name" /> : safeHref(p.url) ? <a href={safeHref(p.url)}>{p.name}</a> : p.name}
-            date={rangeDate(edit, show(opts?.showDates), p.startDate, p.endDate, (c, v) => { c.projects[i].startDate = v }, (c, v) => { c.projects[i].endDate = v })}
+            title={edit ? <Ed edit={edit} value={p.name} apply={(c, v) => { c.projects[i].name = v }} placeholder="Project name" /> : href ? <a href={href}>{p.name}</a> : p.name}
+            date={rangeDate(edit, show(opts?.showDates), p.startDate, p.endDate, (c, v) => { c.projects[i].startDate = v }, (c, v) => { c.projects[i].endDate = v }, doc.metadata.typography.dateFormat)}
           />
           {edit ? (
             <div className="rm-item-link">
               <Ed edit={edit} value={p.url} apply={(c, v) => { c.projects[i].url = v }} placeholder="Project link (e.g. github.com/you/project)" />
             </div>
           ) : p.url ? (
-            <div className="rm-item-link">{safeHref(p.url) ? <a href={safeHref(p.url)}>{prettyUrl(p.url)}</a> : prettyUrl(p.url)}</div>
+            <div className="rm-item-link">{href ? <a href={href}>{linkText}</a> : <span className="rm-link">{linkText}</span>}</div>
           ) : null}
           {edit || p.description ? (
             <div className="rm-item-summary">
@@ -672,16 +682,18 @@ function Languages({ doc, edit, opts }: { doc: ResumeDocument; config: TemplateC
   )
 }
 
-function Certificates({ doc, edit }: { doc: ResumeDocument; edit?: EditFn }) {
+function Certificates({ doc, edit, opts }: { doc: ResumeDocument; edit?: EditFn; opts?: SecOpts }) {
+  const linksSettings = getLinksSettings(doc.metadata)
   return (
     <>
       {doc.content.certificates.map((cert, i) => {
         if (!edit && !anyText(cert.name, cert.issuer)) return null
+        const href = linksSettings.pdfHyperlinks ? safeHref(cert.url) : undefined
         return (
         <div className="rm-mini" key={cert.id} data-item-id={cert.id}>
           <div className="rm-item-head">
-            <span className="rm-mini-title">{edit ? <Ed edit={edit} value={cert.name} apply={(c, v) => { c.certificates[i].name = v }} placeholder="Certificate" /> : safeHref(cert.url) ? <a href={safeHref(cert.url)}>{cert.name}</a> : cert.name}</span>
-            {edit || cert.date ? <span className="rm-item-date">{singleDate(edit, true, cert.date, (c, v) => { c.certificates[i].date = v })}</span> : null}
+            <span className="rm-mini-title">{edit ? <Ed edit={edit} value={cert.name} apply={(c, v) => { c.certificates[i].name = v }} placeholder="Certificate" /> : href ? <a href={href}>{cert.name}</a> : cert.name}</span>
+            {edit || cert.date ? <span className="rm-item-date">{singleDate(edit, show(opts?.showDates), cert.date, (c, v) => { c.certificates[i].date = v }, doc.metadata.typography.dateFormat)}</span> : null}
           </div>
           {edit || cert.issuer ? <Ed edit={edit} value={cert.issuer} apply={(c, v) => { c.certificates[i].issuer = v }} className="rm-mini-sub" placeholder="Issuer" /> : null}
           <ItemDelete edit={edit} sectionKey="certificates" id={cert.id} label={ADD_LABEL.certificates} />
@@ -692,7 +704,7 @@ function Certificates({ doc, edit }: { doc: ResumeDocument; edit?: EditFn }) {
   )
 }
 
-function Awards({ doc, edit }: { doc: ResumeDocument; edit?: EditFn }) {
+function Awards({ doc, edit, opts }: { doc: ResumeDocument; edit?: EditFn; opts?: SecOpts }) {
   return (
     <>
       {doc.content.awards.map((a, i) => {
@@ -701,7 +713,7 @@ function Awards({ doc, edit }: { doc: ResumeDocument; edit?: EditFn }) {
         <div className="rm-mini" key={a.id} data-item-id={a.id}>
           <div className="rm-item-head">
             <Ed edit={edit} value={a.title} apply={(c, v) => { c.awards[i].title = v }} className="rm-mini-title" placeholder="Award" />
-            {edit || a.date ? <span className="rm-item-date">{singleDate(edit, true, a.date, (c, v) => { c.awards[i].date = v })}</span> : null}
+            {edit || a.date ? <span className="rm-item-date">{singleDate(edit, show(opts?.showDates), a.date, (c, v) => { c.awards[i].date = v }, doc.metadata.typography.dateFormat)}</span> : null}
           </div>
           {edit || a.awarder ? <Ed edit={edit} value={a.awarder} apply={(c, v) => { c.awards[i].awarder = v }} className="rm-mini-sub" placeholder="Awarder" /> : null}
           {has(a.summary) ? <RichText html={a.summary} /> : null}
@@ -713,16 +725,18 @@ function Awards({ doc, edit }: { doc: ResumeDocument; edit?: EditFn }) {
   )
 }
 
-function Publications({ doc, edit }: { doc: ResumeDocument; edit?: EditFn }) {
+function Publications({ doc, edit, opts }: { doc: ResumeDocument; edit?: EditFn; opts?: SecOpts }) {
+  const linksSettings = getLinksSettings(doc.metadata)
   return (
     <>
       {doc.content.publications.map((p, i) => {
         if (!edit && !anyText(p.name, p.publisher, p.summary)) return null
+        const href = linksSettings.pdfHyperlinks ? safeHref(p.url) : undefined
         return (
         <div className="rm-mini" key={p.id} data-item-id={p.id}>
           <div className="rm-item-head">
-            <span className="rm-mini-title">{edit ? <Ed edit={edit} value={p.name} apply={(c, v) => { c.publications[i].name = v }} placeholder="Title" /> : safeHref(p.url) ? <a href={safeHref(p.url)}>{p.name}</a> : p.name}</span>
-            {edit || p.releaseDate ? <span className="rm-item-date">{singleDate(edit, true, p.releaseDate, (c, v) => { c.publications[i].releaseDate = v })}</span> : null}
+            <span className="rm-mini-title">{edit ? <Ed edit={edit} value={p.name} apply={(c, v) => { c.publications[i].name = v }} placeholder="Title" /> : href ? <a href={href}>{p.name}</a> : p.name}</span>
+            {edit || p.releaseDate ? <span className="rm-item-date">{singleDate(edit, show(opts?.showDates), p.releaseDate, (c, v) => { c.publications[i].releaseDate = v }, doc.metadata.typography.dateFormat)}</span> : null}
           </div>
           {edit || p.publisher ? <Ed edit={edit} value={p.publisher} apply={(c, v) => { c.publications[i].publisher = v }} className="rm-mini-sub" placeholder="Publisher" /> : null}
           {has(p.summary) ? <RichText html={p.summary} /> : null}
@@ -747,7 +761,7 @@ function Volunteer({ doc, edit, opts }: { doc: ResumeDocument; edit?: EditFn; op
             edit={edit}
             setLogo={(c, val) => { c.volunteer[i].logo = val }}
             title={<Ed edit={edit} value={v.position} apply={(c, val) => { c.volunteer[i].position = val }} placeholder="Role" />}
-            date={rangeDate(edit, show(opts?.showDates), v.startDate, v.endDate, (c, val) => { c.volunteer[i].startDate = val }, (c, val) => { c.volunteer[i].endDate = val })}
+            date={rangeDate(edit, show(opts?.showDates), v.startDate, v.endDate, (c, val) => { c.volunteer[i].startDate = val }, (c, val) => { c.volunteer[i].endDate = val }, doc.metadata.typography.dateFormat)}
           />
           {edit || v.organization ? (
             <div className="rm-item-sub">
@@ -834,7 +848,7 @@ function Custom({ doc, sectionKey, edit, opts }: { doc: ResumeDocument; sectionK
           <ItemHead
             badge={opts?.showBadges ? badgeLetter(it.name || it.subtitle) : undefined}
             title={<Ed edit={edit} value={it.name} apply={(c, v) => { c.custom[secIndex].items[i].name = v }} placeholder="Title" />}
-            date={singleDate(edit, show(opts?.showDates), it.date ?? '', (c, v) => { c.custom[secIndex].items[i].date = v })}
+            date={singleDate(edit, show(opts?.showDates), it.date ?? '', (c, v) => { c.custom[secIndex].items[i].date = v }, doc.metadata.typography.dateFormat)}
           />
           {edit || it.subtitle || it.location ? (
             <div className="rm-item-sub">
@@ -910,11 +924,11 @@ function sectionRenderer(sectionKey: string, doc: ResumeDocument, config: Templa
     case 'languages':
       return <Languages doc={doc} config={config} edit={edit} opts={opts} />
     case 'certificates':
-      return <Certificates doc={doc} edit={edit} />
+      return <Certificates doc={doc} edit={edit} opts={opts} />
     case 'awards':
-      return <Awards doc={doc} edit={edit} />
+      return <Awards doc={doc} edit={edit} opts={opts} />
     case 'publications':
-      return <Publications doc={doc} edit={edit} />
+      return <Publications doc={doc} edit={edit} opts={opts} />
     case 'volunteer':
       return <Volunteer doc={doc} edit={edit} opts={opts} />
     case 'interests':
@@ -929,7 +943,17 @@ function sectionRenderer(sectionKey: string, doc: ResumeDocument, config: Templa
 
 /** Render the body of any section by key. */
 export function SectionBody({ sectionKey, doc, config, edit }: { sectionKey: string; doc: ResumeDocument; config: TemplateConfig; edit?: EditFn }) {
-  const opts: SecOpts = doc.metadata.layout.sectionSettings?.[sectionKey] ?? {}
+  const rawOpts = doc.metadata.layout.sectionSettings?.[sectionKey]
+  const opts: SecOpts = {
+    showBadges: doc.metadata.layout.showBadges,
+    skillsStyle: sectionKey === 'skills' ? doc.metadata.layout.skillsStyle : undefined,
+    entryLayout: doc.metadata.layout.entryLayout,
+    scoreStyle: sectionKey === 'education' ? doc.metadata.layout.scoreStyle : undefined,
+    ...rawOpts,
+  }
+  if (rawOpts?.showBadges !== undefined) {
+    opts.showBadges = rawOpts.showBadges
+  }
   const body = sectionRenderer(sectionKey, doc, config, edit, opts)
   // Summary is a single field (always editable); every other section is a list,
   // so offer an inline "+ Add" affordance on the canvas (edit mode only).

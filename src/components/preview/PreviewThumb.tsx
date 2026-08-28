@@ -28,13 +28,13 @@ export const PreviewThumb = memo(function PreviewThumb({
     if (!parent || typeof ResizeObserver === 'undefined') return
     const ro = new ResizeObserver((entries) => {
       const cw = entries[0]?.contentRect.width
-      if (cw && Math.abs(cw - w) > 2) {
-        setW(cw)
+      if (cw) {
+        setW((prev) => (Math.abs(cw - prev) > 2 ? cw : prev))
       }
     })
     ro.observe(parent)
     return () => ro.disconnect()
-  }, [disableResize, width, w])
+  }, [disableResize, width])
 
   const activeW = disableResize ? width : w
   const scale = activeW / pageW

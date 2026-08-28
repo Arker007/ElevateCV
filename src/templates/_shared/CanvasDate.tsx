@@ -96,6 +96,7 @@ export function CanvasDate({
   range,
   start,
   end,
+  dateFormat,
   applyStart,
   applyEnd,
 }: {
@@ -103,6 +104,7 @@ export function CanvasDate({
   range?: boolean
   start: string
   end?: string
+  dateFormat?: 'MMM YYYY' | 'MM/YYYY' | 'YYYY' | 'Month YYYY'
   applyStart: (c: ResumeContent, v: string) => void
   applyEnd?: (c: ResumeContent, v: string) => void
 }) {
@@ -122,7 +124,11 @@ export function CanvasDate({
   // A range with NO dates at all must invite ("Add dates"), not claim "Present"
   // (formatDateRange treats an empty end as Present, which is wrong when the
   // start is empty too — that's a brand-new, untouched entry).
-  const label = range ? (start.trim() || (end || '').trim() ? formatDateRange(start, end) : 'Add dates') : formatDate(start) || 'Add date'
+  const label = range
+    ? start.trim() || (end || '').trim()
+      ? formatDateRange(start, end, { format: dateFormat })
+      : 'Add dates'
+    : formatDate(start, { format: dateFormat }) || 'Add date'
 
   const openAt = (e: React.MouseEvent) => {
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect()

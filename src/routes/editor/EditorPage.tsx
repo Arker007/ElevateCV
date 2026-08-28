@@ -59,7 +59,7 @@ export function EditorPage() {
     return (
       <div className="flex h-screen flex-col items-center justify-center gap-3 bg-white dark:bg-[#141414] text-[#000000e0] dark:text-[#ffffffd9] font-sans">
         <p className="text-base font-semibold">Resume not found</p>
-        <Link to="/app" className="inline-flex items-center justify-center rounded-md bg-[#1677ff] hover:bg-[#4096ff] px-4 py-1.5 text-xs font-medium text-white shadow-sm transition">
+        <Link to="/app" className="inline-flex items-center justify-center rounded-md bg-[#1677ff] hover:bg-[#4096ff] px-4 py-1.5 text-xs font-medium !text-white shadow-sm transition">
           Back to dashboard
         </Link>
       </div>

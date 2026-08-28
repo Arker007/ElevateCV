@@ -1,7 +1,5 @@
-import { useEffect } from 'react'
-import { createPortal } from 'react-dom'
+import { useState, useMemo } from 'react'
 import {
-  X,
   GraduationCap,
   Briefcase,
   Wrench,
@@ -17,9 +15,12 @@ import {
   AlignLeft,
   Puzzle,
   Plus,
+  Search,
 } from 'lucide-react'
+import { Modal, Input, Button, Tag } from 'antd'
 import type { ResumeDocument } from '@/core/types/document'
 import { CATEGORIZED_SECTIONS } from '@/core/sections/registry'
+import { cn } from '@/shared/utils'
 
 const ICON_COMPONENTS: Record<string, React.ComponentType<{ className?: string }>> = {
   GraduationCap,
@@ -51,106 +52,153 @@ export function SectionGallery({
   onAddCustom: (name?: string) => void
   onClose: () => void
 }) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
+  const [search, setSearch] = useState('')
 
-  return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs">
-      <div className="absolute inset-0" onClick={onClose} />
-      <div className="relative z-10 flex max-h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xl">
-        {/* Modal Header */}
-        <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
-          <div>
-            <h2 className="text-xl font-bold text-slate-800">Add Content & Sections</h2>
-            <p className="text-xs text-slate-500">
-              Choose from standard professional sections or add custom content.
-            </p>
+  const filteredGroups = useMemo(() => {
+    if (!search.trim()) return CATEGORIZED_SECTIONS
+    const q = search.toLowerCase()
+    return CATEGORIZED_SECTIONS.map((group) => ({
+      ...group,
+      items: group.items.filter(
+        (it) =>
+          it.label.toLowerCase().includes(q) ||
+          it.description.toLowerCase().includes(q) ||
+          it.id.toLowerCase().includes(q)
+      ),
+    })).filter((group) => group.items.length > 0)
+  }, [search])
+
+  return (
+    <Modal
+      open
+      onCancel={onClose}
+      footer={null}
+      width={780}
+      centered
+      title={
+        <div className="flex flex-col gap-1 pr-6">
+          <div className="flex items-center gap-2">
+            <Sparkles className="w-4 h-4 text-primary" />
+            <span className="text-base font-bold text-foreground">Add Resume Section</span>
           </div>
-          <button
-            onClick={onClose}
-            className="flex items-center justify-center rounded-lg p-1.5 text-slate-400 hover:bg-slate-50 hover:text-slate-600 transition-colors"
-            aria-label="Close"
-          >
-            <X className="h-5 w-5" />
-          </button>
+          <span className="text-xs text-muted-foreground font-normal">
+            Choose from standard professional sections or create custom ones.
+          </span>
         </div>
+      }
+      styles={{
+        content: {
+          padding: '20px 24px',
+          borderRadius: '16px',
+        },
+        body: {
+          paddingTop: 12,
+        },
+      }}
+    >
+      <div className="space-y-4">
+        {/* Search input */}
+        <Input
+          prefix={<Search className="w-3.5 h-3.5 text-muted-foreground mr-1" />}
+          placeholder="Search sections (e.g. Work, Projects, Skills, Certificates)..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          allowClear
+          className="text-xs rounded-lg"
+        />
 
-        {/* Modal Scroll Content */}
-        <div className="relative min-h-0 flex-1 overflow-y-auto p-6 scrollbar-thin space-y-6">
-          {CATEGORIZED_SECTIONS.map((group) => (
-            <div key={group.category} className="space-y-3">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                {group.category}
+        {/* Scrollable Section Catalog */}
+        <div className="max-h-[60vh] overflow-y-auto space-y-5 pr-1">
+          {filteredGroups.map((group) => (
+            <div key={group.category} className="space-y-2.5">
+              <h3 className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center justify-between">
+                <span>{group.category}</span>
+                <span className="text-[10px] text-muted-foreground/70 font-normal">
+                  {group.items.length} options
+                </span>
               </h3>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 {group.items.map((sec) => {
                   const Icon = ICON_COMPONENTS[sec.icon] || Puzzle
                   const isAdded = !available.includes(sec.id)
 
                   return (
-                    <button
+                    <div
                       key={sec.id}
-                      disabled={isAdded}
                       onClick={() => {
-                        onAdd(sec.id)
-                        onClose()
+                        if (!isAdded) {
+                          onAdd(sec.id)
+                          onClose()
+                        }
                       }}
-                      className={`group flex flex-col text-left p-4 rounded-xl border transition-all text-slate-800 ${
+                      className={cn(
+                        'flex flex-col p-3 rounded-xl border transition-all text-left select-none',
                         isAdded
-                          ? 'border-slate-100 bg-slate-50 text-slate-400 cursor-default opacity-60'
-                          : 'border-slate-200/80 bg-white hover:border-indigo-500 hover:bg-indigo-50/20 hover:shadow-sm cursor-pointer'
-                      }`}
+                          ? 'border-border/50 bg-muted/20 text-muted-foreground/50 cursor-default opacity-60'
+                          : 'border-border/80 bg-surface hover:border-primary hover:bg-primary/5 hover:shadow-xs cursor-pointer text-foreground'
+                      )}
                     >
-                      <div className="flex items-center gap-2 mb-1.5">
-                        <Icon className={`w-4 h-4 shrink-0 ${isAdded ? 'text-slate-300' : 'text-indigo-600'}`} />
-                        <span className={`text-sm font-bold truncate ${isAdded ? 'text-slate-400' : 'text-slate-800'}`}>
-                          {sec.label}
-                        </span>
-                        {isAdded && (
-                          <span className="ml-auto text-[10px] font-semibold bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded">
+                      <div className="flex items-center justify-between gap-2 mb-1">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <Icon
+                            className={cn(
+                              'w-4 h-4 shrink-0',
+                              isAdded ? 'text-muted-foreground/40' : 'text-primary'
+                            )}
+                          />
+                          <span className="text-xs font-bold truncate">{sec.label}</span>
+                        </div>
+                        {isAdded ? (
+                          <Tag className="m-0 border-none bg-muted text-muted-foreground text-[10px] px-1.5 py-0 rounded font-medium">
                             Added
-                          </span>
+                          </Tag>
+                        ) : (
+                          <Plus className="w-3.5 h-3.5 text-primary opacity-0 group-hover:opacity-100 transition-opacity" />
                         )}
                       </div>
-                      <p className={`text-[11px] leading-relaxed line-clamp-2 ${isAdded ? 'text-slate-300' : 'text-slate-500 font-normal'}`}>
+                      <p
+                        className={cn(
+                          'text-[11px] leading-relaxed line-clamp-2',
+                          isAdded ? 'text-muted-foreground/40' : 'text-muted-foreground'
+                        )}
+                      >
                         {sec.description}
                       </p>
-                    </button>
+                    </div>
                   )
                 })}
               </div>
             </div>
           ))}
 
-          {/* Custom Section Card */}
-          <div className="space-y-3 pt-2 border-t border-slate-100">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-              Custom
+          {/* Custom Section Block */}
+          <div className="pt-2 border-t border-border space-y-2">
+            <h3 className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+              Custom &amp; Specialized
             </h3>
-            <button
+            <div
               onClick={() => {
                 onAddCustom()
                 onClose()
               }}
-              className="group flex flex-col text-left p-4 w-full rounded-xl border border-dashed border-indigo-300 hover:border-indigo-600 bg-indigo-50/30 hover:bg-indigo-50/60 transition-all text-slate-800 cursor-pointer"
+              className="flex items-start gap-3 p-3.5 rounded-xl border border-dashed border-primary/50 hover:border-primary bg-primary/5 hover:bg-primary/10 transition-all cursor-pointer select-none"
             >
-              <div className="flex items-center gap-2 mb-1.5">
-                <Plus className="w-4 h-4 text-indigo-600 shrink-0" />
-                <span className="text-sm font-bold text-slate-800 truncate">
+              <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary shrink-0">
+                <Plus className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                <span className="text-xs font-bold text-foreground block">
                   Add Custom Section
                 </span>
+                <p className="text-[11px] text-muted-foreground leading-relaxed">
+                  Create a custom section with your own title, subtitle, dates, and bullet points.
+                </p>
               </div>
-              <p className="text-[11px] text-slate-500 font-normal leading-relaxed">
-                Create a fully custom section with a title of your choice, subheadings, dates, and bullet points.
-              </p>
-            </button>
+            </div>
           </div>
         </div>
       </div>
-    </div>,
-    document.body,
+    </Modal>
   )
 }

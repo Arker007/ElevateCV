@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { GripVertical, Trash2, Plus, ChevronDown } from 'lucide-react'
+import { GripVertical, Trash2, Plus, ChevronDown, Sparkles, Inbox } from 'lucide-react'
+import { Button, Tag, Tooltip, Segmented, Popconfirm } from 'antd'
 import { useResumeStore } from '@/core/store/useResumeStore'
 import type { ResumeContent, ResumeDocument } from '@/core/types/document'
 import { cn } from '@/shared/utils'
@@ -69,8 +70,23 @@ export function SectionItemsEditor({ doc, sectionKey }: { doc: ResumeDocument; s
   const ids = safeItems.map((it) => it.id as string)
 
   return (
-    <div className="space-y-2">
-      {safeItems.length > 0 && (
+    <div className="space-y-2.5">
+      {safeItems.length === 0 ? (
+        <div className="p-4 rounded-xl border border-dashed border-border/80 bg-muted/20 text-center space-y-2">
+          <p className="text-xs text-muted-foreground">
+            No entries added yet in this section.
+          </p>
+          <Button
+            type="dashed"
+            size="small"
+            icon={<Plus className="w-3.5 h-3.5" />}
+            onClick={add}
+            className="text-xs font-medium cursor-pointer"
+          >
+            Add First {ADD_LABEL[sectionKey] ?? definition.singularLabel ?? 'Entry'}
+          </Button>
+        </div>
+      ) : (
         <SortableList
           ids={ids}
           onReorder={reorder}
@@ -79,24 +95,32 @@ export function SectionItemsEditor({ doc, sectionKey }: { doc: ResumeDocument; s
             const it = safeItems.find((x) => x.id === id)
             if (!it) return null
             const open = expanded.has(id)
-            const title = definition.itemTitle(it)
+            const title = definition.itemTitle(it) || 'Untitled Entry'
             const subtitle = definition.itemSubtitle ? definition.itemSubtitle(it) : ''
 
             return (
-              <div className="rounded-lg border border-border bg-surface-muted/40">
-                <div className="flex items-center gap-1 px-1.5 py-1.5">
+              <div
+                className={cn(
+                  'rounded-xl border bg-surface transition-all',
+                  open
+                    ? 'border-primary/40 shadow-xs ring-1 ring-primary/20'
+                    : 'border-border/80 hover:border-border'
+                )}
+              >
+                <div className="flex items-center gap-1 px-2 py-1.5">
                   <button
                     type="button"
-                    className="cursor-grab text-muted-foreground/50 hover:text-muted-foreground active:cursor-grabbing"
+                    className="cursor-grab text-muted-foreground/40 hover:text-foreground active:cursor-grabbing p-1 transition-colors"
                     {...h.attributes}
                     {...h.listeners}
-                    aria-label="Drag to reorder"
+                    aria-label="Drag to reorder entry"
                   >
                     <GripVertical className="h-4 w-4" />
                   </button>
+
                   <button
                     type="button"
-                    className="flex min-w-0 flex-1 items-center gap-2 rounded px-1 py-1 text-left hover:bg-muted/50"
+                    className="flex min-w-0 flex-1 items-center gap-2 rounded px-1.5 py-1 text-left hover:bg-muted/40 cursor-pointer"
                     onClick={() =>
                       setExpanded((s) => {
                         const n = new Set(s)
@@ -107,34 +131,44 @@ export function SectionItemsEditor({ doc, sectionKey }: { doc: ResumeDocument; s
                   >
                     <ChevronDown
                       className={cn(
-                        'h-4 w-4 shrink-0 text-muted-foreground transition-transform',
+                        'h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform',
                         open && 'rotate-180'
                       )}
                     />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-medium">{title}</span>
+                    <div className="min-w-0 flex-1">
+                      <span className="block truncate text-xs font-semibold text-foreground">
+                        {title}
+                      </span>
                       {subtitle && (
-                        <span className="block truncate text-xs text-muted-foreground">{subtitle}</span>
+                        <span className="block truncate text-[11px] text-muted-foreground">
+                          {subtitle}
+                        </span>
                       )}
-                    </span>
+                    </div>
                   </button>
-                  <button
-                    type="button"
-                    className="flex h-7 w-7 items-center justify-center rounded text-muted-foreground/60 hover:bg-danger/10 hover:text-danger"
-                    onClick={() => removeById(id)}
-                    aria-label="Delete item"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
+
+                  <Tooltip title="Delete Entry">
+                    <button
+                      type="button"
+                      className="p-1 rounded text-muted-foreground/50 hover:text-destructive hover:bg-destructive/10 transition cursor-pointer"
+                      onClick={() => removeById(id)}
+                      aria-label="Delete entry"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </Tooltip>
                 </div>
+
                 {open && (
-                  <div className="space-y-3 border-t border-border p-3">
+                  <div className="space-y-3 border-t border-border/80 p-3 bg-surface/40">
                     <EntryEditor
                       definition={definition}
                       item={it}
                       onChange={(updated) => updateItem(id, updated)}
                     />
-                    {(sectionKey === 'work' || sectionKey === 'education' || sectionKey === 'volunteer') && (
+                    {(sectionKey === 'work' ||
+                      sectionKey === 'education' ||
+                      sectionKey === 'volunteer') && (
                       <BadgeRow
                         sectionKey={sectionKey}
                         item={it}
@@ -152,9 +186,19 @@ export function SectionItemsEditor({ doc, sectionKey }: { doc: ResumeDocument; s
           }}
         />
       )}
-      <button type="button" className="btn-outline btn-sm w-full" onClick={add}>
-        <Plus className="h-4 w-4" /> Add {ADD_LABEL[sectionKey] ?? definition.singularLabel ?? 'item'}
-      </button>
+
+      {safeItems.length > 0 && (
+        <Button
+          type="dashed"
+          size="small"
+          block
+          icon={<Plus className="w-3.5 h-3.5 text-primary" />}
+          onClick={add}
+          className="text-xs font-medium h-8 rounded-lg cursor-pointer hover:border-primary hover:text-primary"
+        >
+          Add {ADD_LABEL[sectionKey] ?? definition.singularLabel ?? 'item'}
+        </Button>
+      )}
     </div>
   )
 }
@@ -162,16 +206,18 @@ export function SectionItemsEditor({ doc, sectionKey }: { doc: ResumeDocument; s
 function SummaryEditor({ doc }: { doc: ResumeDocument }) {
   const update = useResumeStore((s) => s.updateContent)
   return (
-    <RichTextEditor
-      value={doc.content.basics.summary ?? ''}
-      onChange={(v) =>
-        update((c) => {
-          c.basics.summary = v
-        })
-      }
-      placeholder="2–3 punchy lines: who you are, your strongest skills, and the impact you bring…"
-      minHeight={110}
-    />
+    <div className="space-y-1.5">
+      <RichTextEditor
+        value={doc.content.basics.summary ?? ''}
+        onChange={(v) =>
+          update((c) => {
+            c.basics.summary = v
+          })
+        }
+        placeholder="2–3 punchy lines: who you are, your strongest skills, and the impact you bring…"
+        minHeight={110}
+      />
+    </div>
   )
 }
 
@@ -200,50 +246,51 @@ function BadgeRow({
     .toUpperCase()
   const hasLogo = !!item.logo && /^(data:image\/|blob:)/i.test(item.logo)
   const monogramOn = entryBadgeOn(item, { showBadges: sectionOn })
-  const mode: 'auto' | 'show' | 'hide' = item.badge === true ? 'show' : item.badge === false ? 'hide' : 'auto'
+  const mode: 'auto' | 'show' | 'hide' =
+    item.badge === true ? 'show' : item.badge === false ? 'hide' : 'auto'
+
   const setMode = (m: 'auto' | 'show' | 'hide') =>
     patch((it) => {
       it.badge = m === 'auto' ? undefined : m === 'show'
     })
-  const seg = (m: 'auto' | 'show' | 'hide', label: string) => (
-    <button
-      type="button"
-      className={cn(
-        'rounded px-2 py-0.5 text-[11px] font-medium transition',
-        mode === m ? 'bg-primary/15 text-primary' : 'text-muted-foreground hover:bg-muted/60'
-      )}
-      aria-pressed={mode === m}
-      onClick={() => setMode(m)}
-    >
-      {label}
-    </button>
-  )
+
   return (
-    <Labeled label="Entry badge">
+    <Labeled label="Entry Badge / Monogram">
       <div className="flex items-center gap-2">
         <span
           className={cn(
-            'flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-md border border-border bg-white text-sm font-semibold',
-            !hasLogo && !monogramOn && 'opacity-35'
+            'flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-white text-xs font-bold text-foreground shadow-2xs',
+            !hasLogo && !monogramOn && 'opacity-40'
           )}
           aria-hidden
         >
-          {hasLogo ? <img src={item.logo} alt="" className="h-full w-full object-contain p-0.5" /> : letter || '·'}
-        </span>
-        <div className="flex items-center gap-0.5 rounded-md border border-border p-0.5">
-          {seg('auto', 'Auto')}
-          {seg('show', 'Show')}
-          {seg('hide', 'Hide')}
-        </div>
-        <span className="min-w-0 text-[11px] leading-tight text-muted-foreground">
           {hasLogo ? (
-            'Logo shows; the initial appears only without one.'
+            <img src={item.logo} alt="" className="h-full w-full object-contain p-0.5" />
+          ) : (
+            letter || '·'
+          )}
+        </span>
+
+        <Segmented
+          size="small"
+          value={mode}
+          onChange={(v) => setMode(v as 'auto' | 'show' | 'hide')}
+          options={[
+            { value: 'auto', label: 'Auto' },
+            { value: 'show', label: 'Show' },
+            { value: 'hide', label: 'Hide' },
+          ]}
+        />
+
+        <span className="min-w-0 text-[10px] leading-tight text-muted-foreground">
+          {hasLogo ? (
+            'Logo icon active.'
           ) : mode === 'auto' && !sectionOn ? (
             <>
-              Section badges are off.{' '}
+              Section badges disabled.{' '}
               <button
                 type="button"
-                className="underline decoration-dotted underline-offset-2 hover:text-foreground"
+                className="underline text-primary cursor-pointer"
                 onClick={() =>
                   updateMetadata((m) => {
                     if (!m.layout.sectionSettings) m.layout.sectionSettings = {}
@@ -254,13 +301,13 @@ function BadgeRow({
                   })
                 }
               >
-                Turn on for this section
+                Enable for section
               </button>
             </>
           ) : monogramOn ? (
-            'Shows the initial beside this entry.'
+            'Shows initial badge.'
           ) : (
-            'Hidden for this entry.'
+            'Hidden.'
           )}
         </span>
       </div>

@@ -1,5 +1,5 @@
-import { useEffect, useMemo } from 'react'
-import { Modal, Button, Tag, Tooltip, Badge, Divider } from 'antd'
+import { useEffect, useMemo, useState } from 'react'
+import { Modal, Button, Tag, Tooltip, Divider } from 'antd'
 import {
   ChevronLeft,
   ChevronRight,
@@ -9,8 +9,10 @@ import {
   Palette,
   Type,
   LayoutGrid,
-  FileText,
   UserCheck,
+  ZoomIn,
+  ZoomOut,
+  RotateCcw,
 } from 'lucide-react'
 import type { ResumeDocument } from '@/core/types/document'
 import type { TemplateConfig } from '@/core/types/template'
@@ -38,6 +40,7 @@ export function TemplatePreviewModal({
   const applyTemplate = useResumeStore((s) => s.applyTemplate)
   const toast = useAppStore((s) => s.toast)
   const activeTemplateId = doc.metadata.template
+  const [zoomScale, setZoomScale] = useState<number>(420)
 
   const currentIndex = useMemo(() => {
     if (!template) return -1
@@ -55,11 +58,15 @@ export function TemplatePreviewModal({
         onSelectTemplate(prevTemplate)
       } else if (e.key === 'ArrowRight' && nextTemplate) {
         onSelectTemplate(nextTemplate)
+      } else if (e.key === 'Enter' && template) {
+        applyTemplate(template.defaults)
+        toast(`Applied "${template.name}" template`, 'success')
+        onClose()
       }
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [open, prevTemplate, nextTemplate, onSelectTemplate])
+  }, [open, prevTemplate, nextTemplate, onSelectTemplate, template, applyTemplate, toast, onClose])
 
   const previewDoc = useMemo<ResumeDocument | null>(() => {
     if (!template) return null
@@ -91,7 +98,7 @@ export function TemplatePreviewModal({
       open={open}
       onCancel={onClose}
       footer={null}
-      width={940}
+      width={980}
       centered
       destroyOnHidden={false}
       className="template-preview-big-modal"
@@ -107,7 +114,7 @@ export function TemplatePreviewModal({
         },
       }}
     >
-      <div className="flex flex-col md:flex-row h-[85vh] max-h-[720px] overflow-hidden">
+      <div className="flex flex-col md:flex-row h-[85vh] max-h-[740px] overflow-hidden">
         {/* Left Column: Big Template Live Preview Canvas */}
         <div className="relative flex-1 bg-slate-900/95 dark:bg-slate-950 p-6 flex flex-col items-center justify-center overflow-auto min-h-[380px] select-none">
           {/* Previous / Next Floating Navigation Buttons */}
@@ -119,7 +126,7 @@ export function TemplatePreviewModal({
                 disabled={!prevTemplate}
                 icon={<ChevronLeft className="h-5 w-5" />}
                 onClick={() => prevTemplate && onSelectTemplate(prevTemplate)}
-                className="bg-white/90 text-slate-800 border-none shadow-lg hover:bg-white disabled:opacity-30"
+                className="bg-white/90 text-slate-800 border-none shadow-lg hover:bg-white disabled:opacity-30 cursor-pointer"
               />
             </Tooltip>
           </div>
@@ -132,19 +139,51 @@ export function TemplatePreviewModal({
                 disabled={!nextTemplate}
                 icon={<ChevronRight className="h-5 w-5" />}
                 onClick={() => nextTemplate && onSelectTemplate(nextTemplate)}
-                className="bg-white/90 text-slate-800 border-none shadow-lg hover:bg-white disabled:opacity-30"
+                className="bg-white/90 text-slate-800 border-none shadow-lg hover:bg-white disabled:opacity-30 cursor-pointer"
               />
             </Tooltip>
           </div>
 
-          {/* Large Resume Rendering Canvas */}
-          <div className="my-auto shadow-2xl rounded-sm overflow-hidden bg-white border border-slate-700/50">
-            <PreviewThumb doc={previewDoc} width={420} disableResize />
+          {/* Zoom Toolbar */}
+          <div className="absolute top-3 left-4 flex items-center gap-1.5 bg-slate-800/80 backdrop-blur-xs p-1 rounded-lg border border-slate-700/60 z-10">
+            <button
+              type="button"
+              onClick={() => setZoomScale((s) => Math.max(320, s - 50))}
+              className="p-1 text-slate-300 hover:text-white transition cursor-pointer"
+              title="Zoom out"
+            >
+              <ZoomOut className="w-3.5 h-3.5" />
+            </button>
+            <span className="text-[10px] font-mono text-slate-300 px-1">
+              {Math.round((zoomScale / 420) * 100)}%
+            </span>
+            <button
+              type="button"
+              onClick={() => setZoomScale((s) => Math.min(560, s + 50))}
+              className="p-1 text-slate-300 hover:text-white transition cursor-pointer"
+              title="Zoom in"
+            >
+              <ZoomIn className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setZoomScale(420)}
+              className="p-1 text-slate-400 hover:text-white transition cursor-pointer border-l border-slate-700 pl-1.5"
+              title="Reset zoom"
+            >
+              <RotateCcw className="w-3 h-3" />
+            </button>
           </div>
 
-          {/* Quick Counter */}
-          <div className="absolute bottom-3 left-4 text-[11px] text-slate-400 font-mono">
-            {currentIndex + 1} / {TEMPLATES.length}
+          {/* Large Resume Rendering Canvas */}
+          <div className="my-auto shadow-2xl rounded-sm overflow-hidden bg-white border border-slate-700/50 transition-all">
+            <PreviewThumb doc={previewDoc} width={zoomScale} disableResize />
+          </div>
+
+          {/* Quick Counter & Keyboard Hint */}
+          <div className="absolute bottom-3 left-4 flex items-center gap-3 text-[11px] text-slate-400 font-mono">
+            <span>{currentIndex + 1} / {TEMPLATES.length}</span>
+            <span className="text-[10px] text-slate-500 hidden sm:inline">Use ← / → keys to navigate, Enter to apply</span>
           </div>
         </div>
 
@@ -258,11 +297,11 @@ export function TemplatePreviewModal({
               block
               onClick={handleApply}
               icon={isCurrentActive ? <Check className="h-4 w-4" /> : <UserCheck className="h-4 w-4" />}
-              className="font-semibold shadow-xs"
+              className="font-semibold shadow-xs cursor-pointer"
             >
               {isCurrentActive ? 'Template Currently Active' : `Use "${template.name}" Template`}
             </Button>
-            <Button block onClick={onClose} className="text-xs">
+            <Button block onClick={onClose} className="text-xs cursor-pointer">
               Close Preview
             </Button>
           </div>

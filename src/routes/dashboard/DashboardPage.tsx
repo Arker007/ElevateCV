@@ -235,15 +235,16 @@ export function DashboardPage() {
           </div>
           <Link
             to="/app"
-            className="flex items-center gap-3 rounded-lg bg-primary/10 px-3.5 py-2.5 text-sm font-medium text-primary shadow-xs transition-colors"
+            className="flex items-center gap-3 rounded-lg px-3.5 py-2.5 text-sm font-medium shadow-xs transition-colors"
+            style={{ backgroundColor: '#2563eb', color: '#ffffff' }}
           >
             <FileTextOutlined className="text-base" />
             <span className="flex-1">Resumes</span>
-            <Badge count={library.length} overflowCount={99} style={{ backgroundColor: 'var(--primary, #2563eb)' }} />
+            <Badge count={library.length} overflowCount={99} style={{ backgroundColor: '#ffffff', color: '#2563eb' }} />
           </Link>
           <Link
             to="/tracker"
-            className="flex items-center gap-3 rounded-lg px-3.5 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground"
+            className="flex items-center gap-3 rounded-lg px-3.5 py-2.5 text-sm font-medium !text-muted-foreground transition-colors hover:bg-muted/70 hover:!text-foreground"
           >
             <KanbanSquare className="h-4 w-4" />
             <span>Job Tracker</span>
