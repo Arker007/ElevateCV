@@ -542,3 +542,11 @@ div#root:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-t
   margin-bottom: 12px !important;
 }
 
+
+@keyframes antBootRotate { to { transform: rotate(405deg); } }
+@keyframes antBootSpinMove { to { opacity: 1; } }
+@media (prefers-color-scheme: dark) {
+  #boot-splash { background: #141414 !important; color: #ffffffd9 !important; }
+  #boot-splash div[style*="background:#fafafa"] { background: #1f1f1f !important; border-color: #303030 !important; color: #ffffffa6 !important; }
+  #boot-splash div[style*="color:#00000073"] { color: #ffffff73 !important; }
+}

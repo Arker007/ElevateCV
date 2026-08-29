@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<title>ElevateCV Launcher</title>
+<HTA:APPLICATION
+  APPLICATIONNAME="ElevateCV"
+  ID="ElevateCVLauncher"
+  VERSION="1.0"
+  BORDER="thin"
+  INNERBORDER="no"
+  MAXIMIZEBUTTON="no"
+  MINIMIZEBUTTON="yes"
+  SCROLL="no"
+  SYSMENU="yes"
+  SINGLEINSTANCE="yes"
+  WINDOWSTATE="normal"
+  ICON="favicon.ico"
+/>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background-color: #09090b;
+    color: #f4f4f5;
+    padding: 24px;
+    height: 100vh;
+    overflow: hidden;
+    user-select: none;
+  }
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+  }
+  .title-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .logo {
+    width: 32px;
+    height: 32px;
+    background: #6366f1;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    font-size: 16px;
+    color: #ffffff;
+  }
+  h1 {
+    font-size: 18px;
+    font-weight: 700;
+    color: #ffffff;
+    display: inline-block;
+  }
+  .version-tag {
+    font-size: 11px;
+    font-weight: 600;
+    color: #a1a1aa;
+    background: #27272a;
+    padding: 3px 8px;
+    border-radius: 12px;
+    border: 1px solid #3f3f46;
+  }
+  .status-card {
+    background: #18181b;
+    border: 1px solid #27272a;
+    border-radius: 10px;
+    padding: 14px;
+    margin-bottom: 16px;
+  }
+  .status-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13px;
+    color: #a1a1aa;
+  }
+  .badge {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .badge-stopped {
+    background: #451a1a;
+    color: #fca5a5;
+    border: 1px solid #7f1d1d;
+  }
+  .badge-starting {
+    background: #451a03;
+    color: #fcd34d;
+    border: 1px solid #78350f;
+  }
+  .badge-running {
+    background: #14532d;
+    color: #86efac;
+    border: 1px solid #166534;
+  }
+  .grid-actions {
+    margin-bottom: 16px;
+  }
+  .btn-row {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .btn {
+    flex: 1;
+    padding: 11px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    outline: none;
+    text-align: center;
+  }
+  .btn-primary {
+    background: #6366f1;
+    color: #ffffff;
+  }
+  .btn-primary:hover {
+    background: #4f46e5;
+  }
+  .btn-danger {
+    background: #ef4444;
+    color: #ffffff;
+  }
+  .btn-danger:hover {
+    background: #dc2626;
+  }
+  .btn-secondary {
+    width: 100%;
+    background: #27272a;
+    color: #f4f4f5;
+    border: 1px solid #3f3f46;
+  }
+  .btn-secondary:hover {
+    background: #3f3f46;
+  }
+  .btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  .log-box {
+    background: #000000;
+    border: 1px solid #27272a;
+    border-radius: 8px;
+    padding: 10px;
+    font-family: Consolas, Monaco, monospace;
+    font-size: 11px;
+    color: #a1a1aa;
+    height: 110px;
+    overflow-y: auto;
+    word-break: break-all;
+    line-height: 1.4;
+  }
+  .footer {
+    margin-top: 12px;
+    text-align: center;
+    font-size: 11px;
+    color: #71717a;
+  }
+</style>
+<script>
+  var shell = new ActiveXObject("WScript.Shell");
+  var fso = new ActiveXObject("Scripting.FileSystemObject");
+
+  window.onload = function() {
+    window.resizeTo(460, 480);
+    log("ElevateCV Launcher Ready.");
+  };
+
+  function getHtaFolder() {
+    var path = window.location.pathname;
+    path = path.replace(/\//g, "\\").replace(/%20/g, " ");
+    if (path.charAt(0) === "\\") {
+      if (path.charAt(1) !== "\\") {
+        path = path.substring(1);
+      }
+    }
+    return fso.GetParentFolderName(path);
+  }
+
+  function log(msg) {
+    var box = document.getElementById("logBox");
+    box.innerHTML += msg + "<br>";
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function updateStatus(state, message) {
+    var badge = document.getElementById("statusBadge");
+    var btnStart = document.getElementById("btnStart");
+    var btnStop = document.getElementById("btnStop");
+    var btnBrowser = document.getElementById("btnBrowser");
+
+    if (state === "running") {
+      badge.className = "badge badge-running";
+      badge.innerText = "Running (Port 3000)";
+      btnStart.disabled = true;
+      btnStop.disabled = false;
+      btnBrowser.disabled = false;
+    } else if (state === "starting") {
+      badge.className = "badge badge-starting";
+      badge.innerText = "Starting...";
+      btnStart.disabled = true;
+      btnStop.disabled = false;
+      btnBrowser.disabled = true;
+    } else {
+      badge.className = "badge badge-stopped";
+      badge.innerText = "Stopped";
+      btnStart.disabled = false;
+      btnStop.disabled = true;
+      btnBrowser.disabled = true;
+    }
+    if (message) log(message);
+  }
+
+  function startServer() {
+    try {
+      var folder = getHtaFolder();
+      shell.CurrentDirectory = folder;
+
+      updateStatus("starting", "Preparing application...");
+
+      if (!fso.FolderExists(folder + "\\dist")) {
+        log("Building assets... Please wait.");
+        shell.Run("cmd.exe /c npm install && npm run build", 1, true);
+      } else if (!fso.FolderExists(folder + "\\node_modules")) {
+        log("Installing dependencies... Please wait.");
+        shell.Run("cmd.exe /c npm install --production", 1, true);
+      }
+
+      log("Starting Node.js server process...");
+      shell.Run("cmd.exe /c node dist/server.cjs", 0, false);
+
+      window.setTimeout(function() {
+        updateStatus("running", "Server running at http://localhost:3000");
+        openBrowser();
+      }, 2500);
+    } catch (e) {
+      log("Error starting server: " + e.message);
+      updateStatus("stopped");
+    }
+  }
+
+  function stopServer() {
+    try {
+      updateStatus("starting", "Stopping server...");
+      shell.Run("cmd.exe /c taskkill /F /IM node.exe", 0, true);
+      window.setTimeout(function() {
+        updateStatus("stopped", "Server stopped.");
+      }, 1000);
+    } catch (e) {
+      log("Error stopping server: " + e.message);
+      updateStatus("stopped");
+    }
+  }
+
+  function openBrowser() {
+    try {
+      shell.Run("http://localhost:3000");
+      log("Opened http://localhost:3000 in browser.");
+    } catch (e) {
+      log("Failed to open browser: " + e.message);
+    }
+  }
+</script>
+</head>
+<body>
+  <div class="header">
+    <div class="title-group">
+      <div class="logo">E</div>
+      <h1>ElevateCV</h1>
+    </div>
+    <div class="version-tag">v1.0.0</div>
+  </div>
+
+  <div class="status-card">
+    <div class="status-header">
+      <span>Application Status</span>
+      <span id="statusBadge" class="badge badge-stopped">Stopped</span>
+    </div>
+  </div>
+
+  <div class="grid-actions">
+    <div class="btn-row">
+      <button id="btnStart" class="btn btn-primary" onclick="startServer()">Start Application</button>
+      <button id="btnStop" class="btn btn-danger" onclick="stopServer()" disabled>Stop Server</button>
+    </div>
+    <button id="btnBrowser" class="btn btn-secondary" onclick="openBrowser()" disabled>Open in Browser (http://localhost:3000)</button>
+  </div>
+
+  <div id="logBox" class="log-box"></div>
+
+  <div class="footer">Requires Node.js runtime on Windows</div>
+</body>
+</html>
