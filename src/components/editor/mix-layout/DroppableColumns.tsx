@@ -19,7 +19,7 @@ export function DroppableSectionColumn({
   mode: LayoutModeType
   activeId: string | null
   activeOverId: string | null
-  onRemove: (id: string) => void
+  onRemove?: (id: string) => void
 }) {
   const { setNodeRef, isOver } = useDroppable({ id })
 
@@ -79,7 +79,7 @@ export function DroppableSectionColumn({
                   block={block}
                   mode={mode}
                   isOverTarget={isDropTarget}
-                  onRemove={() => onRemove(block.id)}
+                  onRemove={onRemove ? () => onRemove(block.id) : undefined}
                 />
               </div>
             )

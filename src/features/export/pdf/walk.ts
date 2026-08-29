@@ -1,6 +1,6 @@
 import { parseColor, parseFontWeight, parsePx, type Rgba } from './style'
 import { roleForElement } from './tagging'
-import { ascentPx, extractRuns, layoutMetricsFor, measureTextWidthPx, textNodeLineSegments } from './text'
+import { applyTextTransform, ascentPx, extractRuns, layoutMetricsFor, measureTextWidthPx, textNodeLineSegments } from './text'
 import type { CornerRadii, DrawOp, LinearGradient, TextRun } from './types'
 import { combineColumns, type PageBlock } from './paginate'
 
@@ -435,9 +435,10 @@ function styledTextRun(cs: CSSStyleDeclaration, text: string, xPx: number, topPx
   if (!color || color.a === 0) return null
   const sizePx = parsePx(cs.fontSize)
   if (sizePx <= 0) return null
+  const transformedText = applyTextTransform(text, cs.textTransform || 'none')
   const font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`
   return {
-    text,
+    text: transformedText,
     xPx,
     // No measured DOM rect backs a synthesized pseudo/marker run — 0 rather
     // than guess (see types.ts's TextRun.widthPx); also always isDecorative,

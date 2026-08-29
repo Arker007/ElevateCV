@@ -437,7 +437,8 @@ export function ResumePreview({ doc }: { doc: ResumeDocument }) {
       // `exceedsOnePage` is the export's own gate (render.tsx), shared here
       // so the two can never independently re-derive (and diverge on) this
       // arithmetic again.
-      if (!exceedsOnePage(contentHeightPx, pageH, doc.metadata.page.margin)) {
+      const forcedCutsPx = autoFit ? [] : resolveForcedCutsPx(printRoot, doc.metadata.page.breaks)
+      if (!exceedsOnePage(contentHeightPx, pageH, doc.metadata.page.margin) && forcedCutsPx.length === 0) {
         clearOverlay()
         return
       }
@@ -451,7 +452,7 @@ export function ResumePreview({ doc }: { doc: ResumeDocument }) {
           // Pins resolve on the SAME portal geometry the export resolves its
           // sheet with — parity by construction. Auto-fit ON ignores pins
           // (spec 1b), matching render.tsx exactly.
-          forcedCutsPx: autoFit ? [] : resolveForcedCutsPx(printRoot, doc.metadata.page.breaks),
+          forcedCutsPx,
         })
         if (result.cutsPx.length === 0) {
           setPageSeparators([])

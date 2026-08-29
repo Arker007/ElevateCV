@@ -1,4 +1,4 @@
-import { GripVertical, Trash2, Scissors, User, AlignLeft } from 'lucide-react'
+import { GripVertical, Scissors, User, AlignLeft, Trash2 } from 'lucide-react'
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { cn } from '@/shared/utils'
@@ -15,7 +15,7 @@ export function SortableBlockCard({
   block: LayoutBlock
   mode: LayoutModeType
   isOverTarget?: boolean
-  onRemove: () => void
+  onRemove?: () => void
   onToggleColumn?: (col: TargetColumnType) => void
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
@@ -56,7 +56,7 @@ export function BlockCardUI({
   isDragging?: boolean
   isOverTarget?: boolean
   handle?: { attributes: Record<string, unknown>; listeners: Record<string, unknown> | undefined }
-  onRemove: () => void
+  onRemove?: () => void
   onToggleColumn?: (col: TargetColumnType) => void
 }) {
   const isPageBreak = block.type === 'PAGE_BREAK'
@@ -119,14 +119,16 @@ export function BlockCardUI({
         </span>
       </div>
 
-      <button
-        type="button"
-        onClick={onRemove}
-        className="p-1 text-muted-foreground/60 hover:text-danger rounded transition-colors shrink-0 cursor-pointer"
-        title="Remove block"
-      >
-        <Trash2 className="h-3.5 w-3.5" />
-      </button>
+      {isPageBreak && onRemove && (
+        <button
+          type="button"
+          onClick={onRemove}
+          className="p-1 text-muted-foreground/60 hover:text-danger rounded transition-colors shrink-0 cursor-pointer"
+          title="Remove page break"
+        >
+          <Trash2 className="h-3.5 w-3.5" />
+        </button>
+      )}
     </div>
   )
 }

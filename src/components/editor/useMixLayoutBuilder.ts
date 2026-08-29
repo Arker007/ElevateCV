@@ -266,7 +266,6 @@ export function useMixLayoutBuilder(doc: ResumeDocument) {
   }
 
   const removeBlock = (id: string) => {
-    if (id === 'header') return
     const next = blocks.filter((b) => b.id !== id)
     saveBlocks(next)
   }

@@ -271,7 +271,6 @@ export function MixLayoutBuilder({ doc }: { doc: ResumeDocument }) {
                       block={b}
                       mode={mode}
                       isDragging
-                      onRemove={() => {}}
                     />
                   )
                 })()}

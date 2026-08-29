@@ -24,24 +24,44 @@ function previousRenderedSibling(el: Element): Element | null {
 }
 
 export function resolveForcedCutsPx(root: HTMLElement, pins: PageBreakPin[]): number[] {
-  if (!pins.length) return []
   const rootTop = root.getBoundingClientRect().top
   const out = new Set<number>()
-  for (const pin of pins) {
-    const section = root.querySelector<HTMLElement>(`.rm-section[data-section="${CSS.escape(pin.section)}"]`)
-    if (!section) continue
-    let target: HTMLElement | null = section
-    if (pin.itemId) {
-      target = section.querySelector<HTMLElement>(`[data-item-id="${CSS.escape(pin.itemId)}"]`)
-      if (!target) continue
+
+  if (pins && pins.length) {
+    for (const pin of pins) {
+      const section = root.querySelector<HTMLElement>(`.rm-section[data-section="${CSS.escape(pin.section)}"]`)
+      if (!section) continue
+      let target: HTMLElement | null = section
+      if (pin.itemId) {
+        target = section.querySelector<HTMLElement>(`[data-item-id="${CSS.escape(pin.itemId)}"]`)
+        if (!target) continue
+      }
+      const rect = target.getBoundingClientRect()
+      if (rect.height <= 0) continue
+      const prev = previousRenderedSibling(target)
+      const prevBottom = prev ? prev.getBoundingClientRect().bottom : rect.top
+      const gapTop = Math.min(prevBottom, rect.top)
+      const isSectionPin = !pin.itemId
+      const y = isSectionPin ? gapTop - rootTop : (gapTop + rect.top) / 2 - rootTop
+      if (y > 0) out.add(y)
     }
-    const rect = target.getBoundingClientRect()
-    if (rect.height <= 0) continue
-    const prev = previousRenderedSibling(target)
+  }
+
+  // Also resolve DOM page break divider elements directly
+  const breakElements = root.querySelectorAll<HTMLElement>('[data-page-break="true"], .rm-page-break-divider')
+  for (const el of Array.from(breakElements)) {
+    const rect = el.getBoundingClientRect()
+    const prev = previousRenderedSibling(el)
     const prevBottom = prev ? prev.getBoundingClientRect().bottom : rect.top
     const gapTop = Math.min(prevBottom, rect.top)
-    const y = (gapTop + rect.top) / 2 - rootTop
-    if (y > 0) out.add(y)
+    const isSectionBreak = el.classList.contains('rm-section') || el.closest('.rm-section') === el || el.classList.contains('rm-section-break') || el.dataset.sectionBreak === 'true'
+    const y = isSectionBreak ? gapTop - rootTop : (gapTop + rect.top) / 2 - rootTop
+    if (y > 0) {
+      out.add(y)
+    } else if (rect.top - rootTop > 0) {
+      out.add(rect.top - rootTop)
+    }
   }
+
   return [...out].sort((a, b) => a - b)
 }

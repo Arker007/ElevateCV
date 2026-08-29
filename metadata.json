@@ -1,0 +1,8 @@
+{
+  "name": "Remix ElevateCV",
+  "description": "Free, open-source, 100% local resume builder. ATS-ready templates, built-in ATS score, PDF / Word / JSON export — no account, fully offline.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

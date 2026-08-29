@@ -15,6 +15,7 @@ Disallow: /print/
 # Let crawlers fetch assets so Google can render the page when it executes JS.
 Allow: /assets/
 Allow: /fonts/
+Allow: /favicon.svg
 Allow: /og.png
 
 Sitemap: https://elevatecv.com/sitemap.xml

@@ -1,16 +1,18 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react-swc'
 import { VitePWA } from 'vite-plugin-pwa'
+import tailwindcss from '@tailwindcss/vite'
 import path from 'node:path'
 
 // https://vitejs.dev/config/
 export default defineConfig({
   plugins: [
+    tailwindcss(),
     react(),
     VitePWA({
       registerType: 'prompt',
       injectRegister: 'auto',
-      includeAssets: [],
+      includeAssets: ['favicon.svg', 'icon.svg'],
       manifest: {
         id: '/',
         name: 'ElevateCV — Free Open-Source Resume Builder',
@@ -23,6 +25,7 @@ export default defineConfig({
         start_url: '/',
         scope: '/',
         icons: [
+          { src: '/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
           // Concrete PNG sizes — required before Chrome offers "Install app".
           { src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
           { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
@@ -30,24 +33,73 @@ export default defineConfig({
         ],
       },
       workbox: {
-        // Fonts are self-hosted, so they precache via the woff2 glob below — no
-        // third-party runtime caching is needed. The app contacts no external host.
-        // .icc: the 3KB sRGB profile embedded as every export's PDF/A
-        // OutputIntent — precached so an OFFLINE export is still PDF/A
-        // (without it the fetch fails and conformance silently drops).
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,woff,woff2,icc}'],
-        // OCR engine assets (tesseract worker/core/traineddata, ~10MB) are only
-        // needed when a user imports a scanned PDF — keep them OUT of the precache
-        // so first load stays lean; they fetch on demand, same-origin, from /ocr/.
-        // Same for the opt-in semantic-match engine (~34MB) under /semantic/,
-        // and its worker chunk — it must download only after the user opts in.
-        // /fonts-pdf/ holds static font instances used ONLY when exporting a
-        // PDF; they are fetched on demand (1–3 families per résumé).
-        globIgnores: ['**/icon.svg', '**/favicon.svg', '**/ocr/**', '**/semantic/**', '**/semantic.worker-*.js', '**/fonts-pdf/**'],
-        maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
+        // Fonts are self-hosted. The core app shell is precached below, while font binaries,
+        // PDF export fonts, OCR engine assets, and semantic models are cached on-demand via
+        // runtimeCaching (CacheFirst) so the initial SW precache installs instantly and works 100% offline.
+        globPatterns: ['**/*.{js,css,html,svg,png,ico,icc}'],
+        globIgnores: ['**/ocr/**', '**/semantic/**', '**/semantic.worker-*.js', '**/fonts-pdf/**', '**/fonts/**'],
+        maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         navigateFallback: '/index.html',
         // The print route renders client-side; never serve the SPA shell for it from cache wrongly.
         navigateFallbackDenylist: [/^\/print\//],
+        runtimeCaching: [
+          {
+            urlPattern: /^\/fonts\/.*/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'fonts-cache',
+              expiration: {
+                maxEntries: 150,
+                maxAgeSeconds: 60 * 60 * 24 * 365, // 1 year
+              },
+              cacheableResponse: {
+                statuses: [0, 200],
+              },
+            },
+          },
+          {
+            urlPattern: /^\/fonts-pdf\/.*/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'pdf-fonts-cache',
+              expiration: {
+                maxEntries: 100,
+                maxAgeSeconds: 60 * 60 * 24 * 365,
+              },
+              cacheableResponse: {
+                statuses: [0, 200],
+              },
+            },
+          },
+          {
+            urlPattern: /^\/ocr\/.*/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'ocr-assets-cache',
+              expiration: {
+                maxEntries: 50,
+                maxAgeSeconds: 60 * 60 * 24 * 365,
+              },
+              cacheableResponse: {
+                statuses: [0, 200],
+              },
+            },
+          },
+          {
+            urlPattern: /^\/semantic\/.*/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'semantic-assets-cache',
+              expiration: {
+                maxEntries: 50,
+                maxAgeSeconds: 60 * 60 * 24 * 365,
+              },
+              cacheableResponse: {
+                statuses: [0, 200],
+              },
+            },
+          },
+        ],
       },
       // Keep the dev server untouched; the service worker only ships in builds.
       devOptions: { enabled: false },
@@ -60,7 +112,7 @@ export default defineConfig({
     dedupe: ['react', 'react-dom'],
   },
   server: {
-    host: '127.0.0.1',
+    host: '0.0.0.0',
     port: 3000,
     open: false,
     hmr: process.env.DISABLE_HMR !== 'true',
@@ -89,30 +141,39 @@ export default defineConfig({
       'clsx',
       'tailwind-merge',
       'idb-keyval',
-      'canvas-confetti',
-      'qrcode',
       'pdf-lib',
       '@pdf-lib/fontkit',
       'docx',
       'pako',
+      'tesseract.js',
+      'pdfjs-dist',
     ],
     exclude: [
       '@xenova/transformers',
-      'tesseract.js',
-      'pdfjs-dist',
     ],
   },
   build: {
     target: 'es2021',
+    minify: 'esbuild',
+    cssMinify: 'esbuild',
+    reportCompressedSize: false,
     sourcemap: false,
-    chunkSizeWarningLimit: 1200,
+    chunkSizeWarningLimit: 1500,
+    cssCodeSplit: true,
+    modulePreload: {
+      polyfill: false,
+    },
     rollupOptions: {
       output: {
         manualChunks: {
-          react: ['react', 'react-dom', 'react-router-dom'],
-          editor: ['@tiptap/react', '@tiptap/starter-kit'],
-          dnd: ['@dnd-kit/core', '@dnd-kit/sortable', '@dnd-kit/utilities', '@dnd-kit/modifiers'],
-          motion: ['framer-motion'],
+          'vendor-react': ['react', 'react-dom', 'react-router-dom'],
+          'vendor-ui': ['antd', '@ant-design/icons', 'lucide-react', 'clsx', 'tailwind-merge'],
+          'vendor-editor': ['@tiptap/react', '@tiptap/starter-kit', '@tiptap/extension-link', '@tiptap/extension-placeholder', '@tiptap/extension-underline'],
+          'vendor-dnd': ['@dnd-kit/core', '@dnd-kit/sortable', '@dnd-kit/utilities', '@dnd-kit/modifiers'],
+          'vendor-motion': ['framer-motion'],
+          'vendor-export': ['docx', 'pdf-lib', '@pdf-lib/fontkit'],
+          'vendor-ai': ['@xenova/transformers'],
+          'vendor-pdfjs': ['pdfjs-dist'],
         },
       },
     },

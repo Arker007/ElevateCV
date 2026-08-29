@@ -311,10 +311,10 @@ Return ONLY a valid JSON object with keys "content" and "headings".
     })
   }
 
-  app.listen(PORT, '127.0.0.1', () => {
+  app.listen(PORT, '0.0.0.0', () => {
     console.log(`Server running on port ${PORT}`)
     console.log(`- Local:   http://localhost:${PORT}`)
-    console.log(`- Bound to: 127.0.0.1:${PORT} (local only)`)
+    console.log(`- Network: http://0.0.0.0:${PORT}`)
   })
 }
 

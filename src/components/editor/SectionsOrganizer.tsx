@@ -488,6 +488,8 @@ function SectionCard({
             size="small"
             value={subTab}
             onChange={(val) => setSubTab(val as 'content' | 'design')}
+            className="mb-3"
+            style={{ marginBottom: 12 }}
             options={[
               {
                 value: 'content',

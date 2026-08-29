@@ -1,5 +1,3 @@
-@import './styles/fonts.css';
-@import './styles/print.css';
 @import "tailwindcss";
 
 @custom-variant dark (&:is(.dark *));

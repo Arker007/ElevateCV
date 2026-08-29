@@ -36,6 +36,20 @@ import type { PdfFontCache } from './fonts'
 const PNG_MAGIC = [0x89, 0x50, 0x4e, 0x47]
 const JPEG_MAGIC = [0xff, 0xd8, 0xff]
 
+/**
+ * Standard Type 1 PDF fonts use WinAnsiEncoding and do not support broad Unicode characters.
+ * Replaces common unicode punctuation/symbols with standard WinAnsi equivalents.
+ */
+function sanitizeStandardFontText(text: string): string {
+  return text
+    .replace(/[\u2018\u2019\u201A\u201B]/g, "'")
+    .replace(/[\u201C\u201D\u201E\u201F]/g, '"')
+    .replace(/[\u2013\u2014]/g, '-')
+    .replace(/[\u2022\u2023\u25E6\u2043\u2219]/g, '•')
+    .replace(/\u2026/g, '...')
+    .replace(/\u00A0/g, ' ')
+}
+
 // Same-line snap allowance (see the comment block above `prevRealEnd` in
 // `paintOps`): the fraction of a snapped CHAIN's drawn width tolerated as
 // negative-gap drift before a boundary is treated as a genuine visual-order
@@ -411,9 +425,11 @@ async function paintGlyphOutlines(
       : [{ text: run.text, sizePt }]
 
   let cursor = 0
+  let drawnPaths = 0
   for (const piece of pieces) {
     const glyphRun = font.layout(piece.text)
-    const scale = piece.sizePt / font.unitsPerEm
+    const units = font.unitsPerEm || 1000
+    const scale = piece.sizePt / units
     for (let i = 0; i < glyphRun.glyphs.length; i++) {
       const glyph = glyphRun.glyphs[i]
       const pos = glyphRun.positions[i]
@@ -425,10 +441,12 @@ async function paintGlyphOutlines(
           color,
           opacity: run.color.a,
         })
+        drawnPaths++
       }
       cursor += pos.xAdvance * scale + letterSpacingPt
     }
   }
+  if (drawnPaths === 0) return 0
   return ptToPx(cursor)
 }
 
@@ -441,20 +459,34 @@ const round3 = (n: number): number => Math.round(n * 1000) / 1000
  * against a real embedded font — fontkit works on raw bytes with no DOM or
  * network needed, so this is verifiable in plain Node.
  */
-export function glyphPathToDrawPath(path: FontkitPath, scale: number): string {
-  const cmds: string[] = []
-  const x = (v: number) => round3(v * scale)
-  const y = (v: number) => round3(-v * scale)
-  path.toFunction()({
-    moveTo: (px: number, py: number) => cmds.push(`M ${x(px)} ${y(py)}`),
-    lineTo: (px: number, py: number) => cmds.push(`L ${x(px)} ${y(py)}`),
-    quadraticCurveTo: (cpx: number, cpy: number, px: number, py: number) =>
-      cmds.push(`Q ${x(cpx)} ${y(cpy)} ${x(px)} ${y(py)}`),
-    bezierCurveTo: (c1x: number, c1y: number, c2x: number, c2y: number, px: number, py: number) =>
-      cmds.push(`C ${x(c1x)} ${y(c1y)} ${x(c2x)} ${y(c2y)} ${x(px)} ${y(py)}`),
-    closePath: () => cmds.push('Z'),
-  })
-  return cmds.join(' ')
+export function glyphPathToDrawPath(path: FontkitPath | null | undefined, scale: number): string {
+  if (!path) return ''
+  if (typeof path.toFunction === 'function') {
+    const cmds: string[] = []
+    const x = (v: number) => round3(v * scale)
+    const y = (v: number) => round3(-v * scale)
+    try {
+      const runner = path.toFunction()
+      if (typeof runner === 'function') {
+        runner({
+          moveTo: (px: number, py: number) => cmds.push(`M ${x(px)} ${y(py)}`),
+          lineTo: (px: number, py: number) => cmds.push(`L ${x(px)} ${y(py)}`),
+          quadraticCurveTo: (cpx: number, cpy: number, px: number, py: number) =>
+            cmds.push(`Q ${x(cpx)} ${y(cpy)} ${x(px)} ${y(py)}`),
+          bezierCurveTo: (c1x: number, c1y: number, c2x: number, c2y: number, px: number, py: number) =>
+            cmds.push(`C ${x(c1x)} ${y(c1y)} ${x(c2x)} ${y(c2y)} ${x(px)} ${y(py)}`),
+          closePath: () => cmds.push('Z'),
+        })
+        return cmds.join(' ')
+      }
+    } catch {
+      // Ignore and fallback to toSVG
+    }
+  }
+  if (typeof path.toSVG === 'function') {
+    return path.toSVG() || ''
+  }
+  return ''
 }
 
 /**
@@ -582,6 +614,20 @@ async function paintTrackedHeading(
   const visibleWidthPx = await paintGlyphOutlines(page, run, fonts, pageHeightPt, xPt)
   const visibleWidthPt = pxToPt(visibleWidthPx)
 
+  // If glyph outline rendering was empty (e.g. font outline parser failed),
+  // fallback to drawing normal visible text directly so text is never missing.
+  if (visibleWidthPx <= 0) {
+    page.drawText(sanitizeStandardFontText(run.text), {
+      x: xPt,
+      y: flipY(pxToPt(run.baselinePx), pageHeightPt),
+      size: pxToPt(run.sizePx),
+      font,
+      color: rgb(run.color.r, run.color.g, run.color.b),
+      opacity: run.color.a,
+    })
+    return 100
+  }
+
   let tzPct = 100
   if (untrackedWidthPt > 0) {
     const rawRatio = (100 * visibleWidthPt) / untrackedWidthPt
@@ -603,7 +649,7 @@ async function paintTrackedHeading(
   }
   page.pushOperators(setTextRenderingMode(TextRenderingMode.Invisible))
   try {
-    page.drawText(run.text, {
+    page.drawText(sanitizeStandardFontText(run.text), {
       x: xPt,
       y: flipY(pxToPt(run.baselinePx), pageHeightPt),
       size: pxToPt(run.sizePx),
@@ -745,7 +791,13 @@ export async function paintOps(
       // Tz ratio needs, AND exactly the "untracked width" the tracked
       // branch's OWN Tz ratio needs (see paintTrackedHeading's doc comment)
       // as the denominator against the visible tracked width.
-      const embeddedWidthPt = font.widthOfTextAtSize(run.text, sizePt)
+      const safeText = sanitizeStandardFontText(run.text)
+      let embeddedWidthPt = 0
+      try {
+        embeddedWidthPt = font.widthOfTextAtSize(safeText, sizePt)
+      } catch {
+        embeddedWidthPt = pxToPt(run.widthPx || run.sizePx * run.text.length * 0.5)
+      }
       let tzPct = 100
 
       // Small-caps runs take the tracked (two-layer) path even at zero
@@ -783,7 +835,7 @@ export async function paintOps(
           page.pushOperators(PDFOperator.of(PDFOperatorNames.SetTextHorizontalScaling, [PDFNumber.of(tzPct)]))
         }
         try {
-          page.drawText(run.text, {
+          page.drawText(sanitizeStandardFontText(run.text), {
             x: xPt,
             y: flipY(pxToPt(run.baselinePx), pageHeightPt),
             size: sizePt,
@@ -823,7 +875,24 @@ export async function paintOps(
         case 'text': {
           // Reached only for isDecorative runs (real content is handled,
           // and `continue`s past this switch, above).
-          const drawnWidthPx = await paintGlyphOutlines(page, op.run, fonts, pageHeightPt)
+          let drawnWidthPx = await paintGlyphOutlines(page, op.run, fonts, pageHeightPt)
+          if (drawnWidthPx <= 0 && op.run.text) {
+            try {
+              const font = await fonts.embed(op.run.family, op.run.weight)
+              const sizePt = pxToPt(op.run.sizePx)
+              page.drawText(op.run.text, {
+                x: pxToPt(op.run.xPx),
+                y: flipY(pxToPt(op.run.baselinePx), pageHeightPt),
+                size: sizePt,
+                font,
+                color: rgb(op.run.color.r, op.run.color.g, op.run.color.b),
+                opacity: op.run.color.a,
+              })
+              drawnWidthPx = ptToPx(font.widthOfTextAtSize(op.run.text, sizePt))
+            } catch {
+              // Ignore
+            }
+          }
           if (captureDecoBoxes) {
             // Approximate box, per the task-15 brief: x/baseline/size are
             // already exact (the same values the paint above used); the

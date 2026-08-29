@@ -28,16 +28,23 @@ function parseColorFunction(s: string): Rgba | null {
 }
 
 function parseHexColor(s: string): Rgba | null {
-  const m = s.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i)
+  const m = s.match(/^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i)
   if (!m) return null
   let hex = m[1]
   if (hex.length === 3)
     hex = hex
       .split('')
       .map((c) => c + c)
-      .join('')
+      .join('') + 'ff'
+  else if (hex.length === 6)
+    hex = hex + 'ff'
   const n = parseInt(hex, 16)
-  return { r: ((n >> 16) & 255) / 255, g: ((n >> 8) & 255) / 255, b: (n & 255) / 255, a: 1 }
+  return {
+    r: ((n >>> 24) & 255) / 255,
+    g: ((n >>> 16) & 255) / 255,
+    b: ((n >>> 8) & 255) / 255,
+    a: (n & 255) / 255,
+  }
 }
 
 // Last-resort fallback state: a lazily created 1x1 canvas 2d context (there's
@@ -50,19 +57,34 @@ const CANVAS_CACHE_LIMIT = 500
 
 /** Anything parseColor's fast paths don't recognise (oklab()/oklch()/named
  *  colors/future syntax) — paint it onto an offscreen canvas and read
- *  `fillStyle` back. Browsers normalize any valid CSS color to `#rrggbb`
- *  (opaque) or `rgba(...)` (translucent) on that round-trip, which
- *  parseHexColor/parseRgbFunction can then read directly. `CSS.supports`
- *  rejects invalid input up front so an unparseable string can't silently
- *  keep the canvas's previous fillStyle. */
+ *  `getImageData` back. Browsers normalize any valid CSS color to exact RGBA
+ *  on that round-trip. `CSS.supports` rejects invalid input up front so an
+ *  unparseable string can't silently keep the canvas's previous fillStyle. */
 function normalizeViaCanvas(s: string): Rgba | null {
   if (canvasCtx === undefined) {
-    canvasCtx = typeof document === 'undefined' ? null : document.createElement('canvas').getContext('2d')
+    canvasCtx = typeof document === 'undefined' ? null : document.createElement('canvas').getContext('2d', { willReadFrequently: true })
   }
-  if (!canvasCtx || typeof CSS === 'undefined' || !CSS.supports?.('color', s)) return null
-  canvasCtx.fillStyle = s
-  const normalized = canvasCtx.fillStyle
-  return normalized.startsWith('#') ? parseHexColor(normalized) : parseRgbFunction(normalized)
+  if (!canvasCtx) return null
+  if (typeof CSS !== 'undefined' && CSS.supports && !CSS.supports('color', s)) return null
+  try {
+    canvasCtx.clearRect(0, 0, 1, 1)
+    canvasCtx.fillStyle = s
+    canvasCtx.fillRect(0, 0, 1, 1)
+    const normalized = canvasCtx.fillStyle
+    if (normalized.startsWith('#')) {
+      const parsedHex = parseHexColor(normalized)
+      if (parsedHex) return parsedHex
+    }
+    const imgData = canvasCtx.getImageData(0, 0, 1, 1).data
+    return {
+      r: imgData[0] / 255,
+      g: imgData[1] / 255,
+      b: imgData[2] / 255,
+      a: imgData[3] / 255,
+    }
+  } catch {
+    return null
+  }
 }
 
 /**

@@ -179,12 +179,21 @@ export function syncMetadataLayoutBlocks(
   const main: string[] = []
   const aside: string[] = []
   const breaks: string[] = []
+  const pageBreakPins: Array<{ section: string; itemId?: string }> = []
 
   const isAsideLeft = m.layout.sidebar === 'left'
 
-  nextBlocks.forEach((b) => {
+  nextBlocks.forEach((b, idx) => {
     if (b.type === 'PAGE_BREAK') {
       breaks.push(b.id)
+      for (let j = idx + 1; j < nextBlocks.length; j++) {
+        if (nextBlocks[j].type === 'SECTION') {
+          const nextSecId = nextBlocks[j].id
+          breaks.push(nextSecId)
+          pageBreakPins.push({ section: nextSecId })
+          break
+        }
+      }
     } else if (b.type === 'SECTION') {
       if (b.targetColumn === 'RIGHT') {
         if (isAsideLeft) {
@@ -206,7 +215,13 @@ export function syncMetadataLayoutBlocks(
 
   m.layout.main = main
   m.layout.aside = aside
-  m.layout.pageBreaks = breaks
+  m.layout.pageBreaks = Array.from(new Set(breaks))
+  if (m.page) {
+    m.page.breaks = pageBreakPins
+    if (pageBreakPins.length > 0) {
+      m.page.autoFit = false
+    }
+  }
 }
 
 export function buildMixRows(blocks: LayoutBlock[]) {

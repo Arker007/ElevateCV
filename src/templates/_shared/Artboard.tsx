@@ -948,6 +948,7 @@ export function Artboard({
   const isAsideLeft = doc.metadata.layout.sidebar === 'left'
   const headerInAside = (headerPos === 'LEFT' && isAsideLeft) || (headerPos === 'RIGHT' && !isAsideLeft)
   const headerInMain = !twoCol || (headerPos === 'LEFT' && !isAsideLeft) || (headerPos === 'RIGHT' && isAsideLeft)
+  const pageBreaksSet = new Set(doc.metadata.layout.pageBreaks || [])
 
   const AsideCol = twoCol ? (
     <aside className="rm-col-aside">
@@ -957,13 +958,17 @@ export function Artboard({
         <Monogram doc={doc} editMeta={editMeta} />
       ) : null}
       {headerInAside && <Header doc={doc} config={config} edit={edit} editMeta={editMeta} />}
-      {aside.map((key) => (
-        <Section key={key} sectionKey={key} doc={doc} config={config} edit={edit} editMeta={editMeta} />
-      ))}
+      {aside.map((key) => {
+        const hasBreak = pageBreaksSet.has(key)
+        return (
+          <div key={key} style={hasBreak ? { breakBefore: 'page', pageBreakBefore: 'always' } : undefined}>
+            {hasBreak && <PageBreakDivider />}
+            <Section sectionKey={key} doc={doc} config={config} edit={edit} editMeta={editMeta} />
+          </div>
+        )
+      })}
     </aside>
   ) : null
-
-  const pageBreaksSet = new Set(doc.metadata.layout.pageBreaks || [])
 
   return (
     <div className={rootClass} style={vars} data-template={config.id}>
