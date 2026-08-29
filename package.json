@@ -76,6 +76,7 @@
     "@types/react": "^18.3.5",
     "@types/react-dom": "^18.3.0",
     "@vitejs/plugin-react-swc": "^3.11.0",
+    "autoprefixer": "^10.5.4",
     "npm-run-all2": "^9.0.3",
     "pixelmatch": "^7.2.0",
     "playwright": "^1.62.1",
